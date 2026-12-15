@@ -52,7 +52,8 @@ export function HomeScreen() {
     }
   };
 
-  const goConnect = () => router.push('/accounts');
+  const goConnect = () => router.push('/accounts/connect');
+  const goAccounts = () => router.push('/accounts');
   const goSend = () => router.push('/transfer');
   const name = me.data?.firstName;
   const isFirstRun = accountsQ.isSuccess && (accounts?.length ?? 0) === 0;
@@ -101,12 +102,12 @@ export function HomeScreen() {
           {balances.anyError ? <Banner tone="neutral" body={t('state.partial')} /> : null}
 
           <View>
-            <SectionHeader title={t('home.accounts')} actionLabel={t('home.manageAccounts')} onAction={goConnect} />
+            <SectionHeader title={t('home.accounts')} actionLabel={t('home.manageAccounts')} onAction={goAccounts} />
             <Card padded={false}>
               {balances.states.map((s, i) => (
                 <View key={s.account.id}>
                   {i > 0 ? <Divider inset={space[4]} /> : null}
-                  <AccountRow state={s} provider={providers.byId.get(s.account.providerId)} providerCaps={caps.get(s.account.providerId)} onPress={goConnect} />
+                  <AccountRow state={s} provider={providers.byId.get(s.account.providerId)} providerCaps={caps.get(s.account.providerId)} onPress={() => router.push(`/accounts/${s.account.id}`)} />
                 </View>
               ))}
             </Card>

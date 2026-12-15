@@ -7,6 +7,7 @@ import { ApiError, toApiErrorCode } from './errors';
 import {
   AccountSchema,
   AccountTransactionSchema,
+  AccountVerificationSchema,
   ApiErrorBodySchema,
   AuthResultSchema,
   BalanceSchema,
@@ -131,6 +132,7 @@ export function createApiClient({ transport, tokens, onSessionExpired }: ClientO
     getConnectionMethods: (id) => send(z.array(ConnectionMethodSchema), { method: 'GET', path: `/providers/${enc(id)}/connection-methods` }),
 
     connectAccount: (body) => send(ConnectAccountResultSchema, { method: 'POST', path: '/accounts/connect', body }),
+    startAccountVerification: (id) => send(AccountVerificationSchema, { method: 'POST', path: `/accounts/${enc(id)}/verification` }),
     verifyAccount: (id, body) => send(AccountSchema, { method: 'POST', path: `/accounts/${enc(id)}/verify`, body }),
     listAccounts: () => send(z.array(AccountSchema), { method: 'GET', path: '/accounts' }),
     getAccount: (id) => send(AccountSchema, { method: 'GET', path: `/accounts/${enc(id)}` }),

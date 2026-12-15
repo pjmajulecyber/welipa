@@ -333,10 +333,15 @@ route('GET', '/accounts/{id}/consent', ({ db, params }) => {
 });
 route('PUT', '/accounts/{id}/consent', ({ db, params, req }) => {
   const a = findAccount(db, params[0] as string);
-  const permissions = ((req.body as { permissions?: Permission[] }).permissions ?? []).filter((p) => a.permissions.includes(p) || p === 'VIEW_ACCOUNT_DETAILS');
+  const offered = new Set<Permission>((CONNECTION_METHODS[a.providerId] ?? []).flatMap((m) => m.permissions));
+  const permissions = ((req.body as { permissions?: Permission[] }).permissions ?? []).filter((p) => offered.has(p));
   a.permissions = Array.from(new Set<Permission>(['VIEW_ACCOUNT_DETAILS', ...permissions]));
-  a.capabilities = effectiveCapabilities(a.providerId, a.accessLevel, a.permissions);
   if (a.accessLevel === 'TRANSACTION_ENABLED' && !a.permissions.includes('INITIATE_PAYMENTS')) a.accessLevel = 'VERIFIED';
+  else if (a.accessLevel === 'VERIFIED' && a.permissions.includes('INITIATE_PAYMENTS') && a.currency === 'TZS') {
+    const caps = PROVIDER_CAPABILITIES[a.providerId] ?? [];
+    if (caps.some((c) => ['WALLET_TO_WALLET', 'WALLET_TO_BANK', 'BANK_TO_WALLET', 'BANK_TO_BANK'].includes(c))) a.accessLevel = 'TRANSACTION_ENABLED';
+  }
+  a.capabilities = effectiveCapabilities(a.providerId, a.accessLevel, a.permissions);
   return ok({ accountId: a.id, permissions: a.permissions, grantedAt: a.connectedAt, expiresAt: a.consentExpiresAt });
 });
 
@@ -359,7 +364,7 @@ route('POST', '/accounts/connect', ({ db, req, now }) => {
     accessLevel: 'CONNECTED',
     capabilities: [],
     permissions: body.permissions,
-    consentExpiresAt: new Date(now + 90 * 86_400_000).toISOString(),
+    consentExpiresAt: new Date(now + (CONNECTION_METHODS[provider.id]?.find((m) => m.id === body.connectionMethodId)?.consentValidityDays ?? 90) * 86_400_000).toISOString(),
     isDefault: db.accounts.length === 0,
     connectedAt: new Date(now).toISOString(),
   };
@@ -368,6 +373,16 @@ route('POST', '/accounts/connect', ({ db, req, now }) => {
   const verificationId = `ver-${nanoid()}`;
   db.pendingVerifications[verificationId] = { accountId: id, expiresAt: new Date(now + 5 * 60_000).toISOString() };
   return ok({ account, verification: { verificationId, method: 'OTP', codeLength: 6, expiresAt: db.pendingVerifications[verificationId]?.expiresAt } }, 201);
+});
+
+route('POST', '/accounts/{id}/verification', ({ db, params, now }) => {
+  const a = findAccount(db, params[0] as string);
+  if (a.accessLevel !== 'CONNECTED') throw new HttpError(409, 'CONFLICT', 'Already verified');
+  if (db.scenario === 'provider_unavailable' && a.providerId === 'mpesa-tz') throw new HttpError(503, 'PROVIDER_UNAVAILABLE');
+  const verificationId = `ver-${nanoid()}`;
+  const expiresAt = new Date(now + 5 * 60_000).toISOString();
+  db.pendingVerifications[verificationId] = { accountId: a.id, expiresAt };
+  return ok({ verificationId, method: 'OTP', codeLength: 6, expiresAt });
 });
 
 route('POST', '/accounts/{id}/verify', ({ db, req, params, now }) => {

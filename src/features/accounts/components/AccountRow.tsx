@@ -13,11 +13,13 @@ export function AccountRow({
   provider,
   providerCaps,
   onPress,
+  chevron,
 }: {
   state: BalanceState;
   provider?: Provider;
   providerCaps?: ProviderCapabilities;
   onPress?: () => void;
+  chevron?: boolean;
 }) {
   const { t } = useTranslation();
   const { account } = state;
@@ -27,6 +29,7 @@ export function AccountRow({
   return (
     <ListRow
       onPress={onPress}
+      chevron={chevron}
       leading={<Monogram provider={provider} />}
       title={name}
       accessibilityLabel={[

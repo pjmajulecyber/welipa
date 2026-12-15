@@ -1,6 +1,7 @@
 import type {
   Account,
   AccountTransaction,
+  AccountVerification,
   AppNotification,
   AuthResult,
   Balance,
@@ -70,6 +71,8 @@ export interface ApiClient {
   // Accounts
   connectAccount(req: ConnectAccountRequest): Promise<ConnectAccountResult>;
   verifyAccount(accountId: string, req: VerifyAccountRequest): Promise<Account>;
+  /** Needs backend contract: restart ownership confirmation for an account that is only Connected. */
+  startAccountVerification(accountId: string): Promise<AccountVerification>;
   listAccounts(): Promise<Account[]>;
   getAccount(accountId: string): Promise<Account>;
   /** `refresh: true` asks the provider for a new observation instead of the last cached one. */

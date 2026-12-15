@@ -74,14 +74,17 @@ export const ConnectAccountRequestSchema = z.object({
 });
 export type ConnectAccountRequest = z.infer<typeof ConnectAccountRequestSchema>;
 
+export const AccountVerificationSchema = z.object({
+  verificationId: IdSchema,
+  method: z.enum(['OTP', 'USSD_PUSH', 'MICRO_DEPOSIT']),
+  codeLength: z.number().int().nullable(),
+  expiresAt: IsoDateSchema,
+});
+export type AccountVerification = z.infer<typeof AccountVerificationSchema>;
+
 export const ConnectAccountResultSchema = z.object({
   account: AccountSchema,
-  verification: z.object({
-    verificationId: IdSchema,
-    method: z.enum(['OTP', 'USSD_PUSH', 'MICRO_DEPOSIT']),
-    codeLength: z.number().int().nullable(),
-    expiresAt: IsoDateSchema,
-  }),
+  verification: AccountVerificationSchema,
 });
 export type ConnectAccountResult = z.infer<typeof ConnectAccountResultSchema>;
 

@@ -88,6 +88,13 @@ function RootNavigator() {
           <Stack.Screen name="kyc/index" />
           <Stack.Screen name="kyc/details" />
           <Stack.Screen name="kyc/documents" />
+          <Stack.Screen name="accounts/connect/index" />
+          <Stack.Screen name="accounts/connect/details" />
+          <Stack.Screen name="accounts/connect/consent" />
+          <Stack.Screen name="accounts/connect/done" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="accounts/[id]/index" />
+          <Stack.Screen name="accounts/[id]/verify" />
+          <Stack.Screen name="accounts/[id]/permissions" />
         </Stack.Protected>
         <Stack.Protected guard={DEV_TOOLS_ENABLED}>
           <Stack.Screen name="dev" />
