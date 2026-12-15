@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import type { Transfer } from '@/api/schemas';
 import { AppText, Banner, Button, Card, ConfirmDialog, Divider, ErrorState, Icon, IconButton, LoadingRows, MoneyText, Screen, SectionHeader } from '@/components';
@@ -13,6 +13,7 @@ import { formatMoney } from '@/lib/money';
 import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
+import { receiptHtml, shareReceipt } from '../../activity/receipt';
 import { useAccounts, useProviders } from '../../accounts/hooks';
 import { accountName, providerName } from '../../accounts/names';
 import { DetailRow } from '../components/DetailRow';
@@ -22,7 +23,7 @@ import { destinationName } from '../names';
 import { presentStatus, statusLabelKey } from '../status';
 import { formatCountdown } from './ReviewScreen';
 
-export function TransferStatusScreen() {
+export function TransferStatusScreen({ context = 'send' }: { context?: 'send' | 'activity' }) {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useTransfer(id);
@@ -33,10 +34,10 @@ export function TransferStatusScreen() {
       </Screen>
     );
   }
-  return <TransferStatus transfer={q.data} refetch={() => void q.refetch()} loadError={q.isError ? q.error : null} />;
+  return <TransferStatus transfer={q.data} refetch={() => void q.refetch()} loadError={q.isError ? q.error : null} context={context} />;
 }
 
-function TransferStatus({ transfer: tr, refetch, loadError }: { transfer: Transfer; refetch: () => void; loadError: unknown }) {
+function TransferStatus({ transfer: tr, refetch, loadError, context }: { transfer: Transfer; refetch: () => void; loadError: unknown; context: 'send' | 'activity' }) {
   const { t } = useTranslation();
   const { colors, space, radius } = useTheme();
   const router = useRouter();
@@ -61,6 +62,22 @@ function TransferStatus({ transfer: tr, refetch, loadError }: { transfer: Transf
   const authLeft = tr.authorization ? Math.max(0, Math.ceil((Date.parse(tr.authorization.expiresAt) - now) / 1000)) : 0;
   const promptSent = authorize.isSuccess;
 
+  const [receiptBusy, setReceiptBusy] = useState(false);
+  const [receiptError, setReceiptError] = useState(false);
+  const onReceipt = async () => {
+    setReceiptBusy(true);
+    setReceiptError(false);
+    try {
+      const from = source ? `${accountName(source, sourceProvider)} (${sourceName} ${source.maskedIdentifier})` : sourceName;
+      const to = `${destinationName(tr, accounts, providers.byId)} (${providerName(destProvider, tr.destination.providerId)} ${tr.destination.maskedIdentifier})`;
+      await shareReceipt(receiptHtml(tr, { from, to, providerName: sourceName }, t), tr.reference);
+    } catch {
+      setReceiptError(true);
+    } finally {
+      setReceiptBusy(false);
+    }
+  };
+
   const copy = async (value: string) => {
     await Clipboard.setStringAsync(value);
     setCopied(value);
@@ -70,11 +87,11 @@ function TransferStatus({ transfer: tr, refetch, loadError }: { transfer: Transf
 
   return (
     <Screen
-      title={t('transfer.statusTitle')}
+      title={context === 'activity' ? t('activity.detailTitle') : t('transfer.statusTitle')}
       back
       onRefresh={refetch}
       refreshing={false}
-      footer={<Button label={t('transfer.done')} variant={p.terminal ? 'primary' : 'secondary'} onPress={done} />}>
+      footer={context === 'send' ? <Button label={t('transfer.done')} variant={p.terminal ? 'primary' : 'secondary'} onPress={done} /> : undefined}>
       {/* Status header: icon + words, never colour alone. */}
       <Card style={{ gap: space[3], alignItems: 'flex-start' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.pill, backgroundColor: colors[tone.bg] }}>
@@ -153,6 +170,21 @@ function TransferStatus({ transfer: tr, refetch, loadError }: { transfer: Transf
           <DetailRow label={t('activity.date')} value={`${formatDate(new Date(tr.createdAt), t)}, ${formatTime(new Date(tr.createdAt))}`} />
         </Card>
       </View>
+
+      {p.moneyArrived || tr.disputable ? (
+        <View style={{ gap: space[2] }}>
+          {p.moneyArrived ? (
+            <Button variant="secondary" icon="share-outline" label={t('activity.receipt')} loading={receiptBusy} onPress={() => void onReceipt()} />
+          ) : null}
+          {receiptError ? <Banner tone="danger" body={t('receipt.error')} /> : null}
+          {p.moneyArrived && Platform.OS === 'web' ? (
+            <AppText variant="meta" color="muted">
+              {t('receipt.webHint')}
+            </AppText>
+          ) : null}
+          {tr.disputable ? <Button variant="ghost" icon="flag-outline" label={t('activity.report')} onPress={() => router.push(`/activity/${tr.id}/report`)} /> : null}
+        </View>
+      ) : null}
 
       <View>
         <SectionHeader title={t('transfer.timeline')} />

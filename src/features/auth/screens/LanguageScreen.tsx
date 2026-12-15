@@ -6,10 +6,11 @@ import { AppText, Button, ChoiceList, Screen } from '@/components';
 import i18n, { deviceLanguage, type Language } from '@/i18n';
 import { usePrefs } from '@/state/prefs';
 
-export function LanguageScreen() {
+export function LanguageScreen({ from: fromProp }: { from?: string } = {}) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { from } = useLocalSearchParams<{ from?: string }>();
+  const params = useLocalSearchParams<{ from?: string }>();
+  const from = fromProp ?? params.from;
   const current = usePrefs((s) => s.language);
   const setLanguage = usePrefs((s) => s.setLanguage);
   const [value, setValue] = useState<Language>(current ?? deviceLanguage());

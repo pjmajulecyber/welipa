@@ -30,7 +30,7 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldPro
           borderWidth: focused || error ? 2 : 1,
           borderColor,
           borderRadius: radius.control,
-          backgroundColor: colors.surface,
+          backgroundColor: rest.editable === false ? colors.surfaceAlt : colors.surface,
           paddingHorizontal: space[3],
           gap: space[2],
         }}>

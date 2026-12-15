@@ -73,7 +73,7 @@ export function HomeScreen() {
             {t('home.needsAttention')}
           </AppText>
           {attention.map((tr) => (
-            <AttentionCard key={tr.id} transfer={tr} accounts={accountMap} providers={providers.byId} onOpen={() => router.push(`/transfer/${tr.id}`)} />
+            <AttentionCard key={tr.id} transfer={tr} accounts={accountMap} providers={providers.byId} onOpen={() => router.push(`/activity/${tr.id}`)} />
           ))}
         </View>
       ) : null}
@@ -129,7 +129,7 @@ export function HomeScreen() {
               recent.map((tr, i) => (
                 <View key={tr.id}>
                   {i > 0 ? <Divider inset={space[4]} /> : null}
-                  <TransferRow transfer={tr} accounts={accountMap} providers={providers.byId} onPress={() => router.push(`/transfer/${tr.id}`)} />
+                  <TransferRow transfer={tr} accounts={accountMap} providers={providers.byId} onPress={() => router.push(`/activity/${tr.id}`)} />
                 </View>
               ))
             )}

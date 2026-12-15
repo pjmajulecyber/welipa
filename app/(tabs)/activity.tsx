@@ -1,8 +1,3 @@
-import { useTranslation } from 'react-i18next';
+import { ActivityScreen } from '@/features/activity/ActivityScreen';
 
-import { PendingPhaseScreen } from '@/features/PendingPhaseScreen';
-
-export default function Screen() {
-  const { t } = useTranslation();
-  return <PendingPhaseScreen title={t('tabs.activity')} />;
-}
+export default ActivityScreen;

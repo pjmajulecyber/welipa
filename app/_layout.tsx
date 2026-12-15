@@ -99,6 +99,16 @@ function RootNavigator() {
           <Stack.Screen name="transfer/amount" />
           <Stack.Screen name="transfer/review" />
           <Stack.Screen name="transfer/[id]" />
+          <Stack.Screen name="activity/[id]/index" />
+          <Stack.Screen name="activity/[id]/report" />
+          <Stack.Screen name="profile/details" />
+          <Stack.Screen name="profile/notifications" />
+          <Stack.Screen name="profile/notification-settings" />
+          <Stack.Screen name="profile/security" />
+          <Stack.Screen name="profile/passcode" />
+          <Stack.Screen name="profile/permissions" />
+          <Stack.Screen name="profile/help" />
+          <Stack.Screen name="profile/language" />
         </Stack.Protected>
         <Stack.Protected guard={DEV_TOOLS_ENABLED}>
           <Stack.Screen name="dev" />

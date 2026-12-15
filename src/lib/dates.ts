@@ -29,3 +29,19 @@ export function formatRelative(iso: string, t: TFunction, now: Date = new Date()
   if (sameDay(d, yesterday)) return t('time.yesterdayAt', { time: formatTime(d) });
   return t('time.onDate', { date: formatDate(d, t, now), time: formatTime(d) });
 }
+
+/** Local calendar day key, e.g. "2026-12-15". */
+export function dayKey(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** "Today", "Yesterday" or "12 Dec". */
+export function dayLabel(iso: string, t: TFunction, now: Date = new Date()): string {
+  const key = dayKey(iso);
+  if (key === dayKey(now.toISOString())) return t('time.today');
+  const y = new Date(now);
+  y.setDate(y.getDate() - 1);
+  if (key === dayKey(y.toISOString())) return t('time.yesterday');
+  return formatDate(new Date(iso), t, now);
+}

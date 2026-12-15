@@ -145,10 +145,50 @@ function findAccount(db: MockDb, id: string): Account {
   return a;
 }
 
+/**
+ * Server-side notifications when a transfer reaches a state the customer must know about.
+ * Wording follows the app's rules: "arrived" only for SUCCESSFUL; Checking warns not to resend.
+ */
+const NOTIFY: Record<string, { en: [string, string]; sw: [string, string] }> = {
+  SUCCESSFUL: { en: ['Transfer completed', '{amount} reached {to}.'], sw: ['Muamala umekamilika', '{amount} zimefika {to}.'] },
+  REJECTED: { en: ['Transfer not completed', '{amount} to {to} did not go through. No money left your account.'], sw: ['Muamala haukukamilika', '{amount} kwenda {to} hazikutumwa. Hakuna pesa iliyotoka kwenye akaunti yako.'] },
+  FAILED: { en: ['Transfer not completed', '{amount} to {to} did not go through. No money left your account.'], sw: ['Muamala haukukamilika', '{amount} kwenda {to} hazikutumwa. Hakuna pesa iliyotoka kwenye akaunti yako.'] },
+  EXPIRED: { en: ['Transfer expired', '{amount} to {to} was not approved in time. No money left your account.'], sw: ['Muamala umeisha muda', '{amount} kwenda {to} haikuidhinishwa kwa wakati. Hakuna pesa iliyotoka kwenye akaunti yako.'] },
+  UNKNOWN: { en: ['Checking a transfer', 'We are still confirming {amount} to {to}. Please don\'t send it again.'], sw: ['Tunaangalia muamala', 'Bado tunathibitisha {amount} kwenda {to}. Tafadhali usitume tena.'] },
+  REVERSED: { en: ['Transfer reversed', '{amount} was returned to your account.'], sw: ['Muamala umerudishwa', '{amount} zimerudishwa kwenye akaunti yako.'] },
+};
+
+function notifyTransfer(db: MockDb, t: MockTransfer, before: string, now: number) {
+  if (t.status === before || !db.notificationSettings.transferUpdates) return;
+  const m = NOTIFY[t.status];
+  if (!m) return;
+  const lang = db.user?.language === 'sw' ? 'sw' : 'en';
+  const to = t.destination.name ?? `${PROVIDERS.find((p) => p.id === t.destination.providerId)?.name ?? ''} ${t.destination.maskedIdentifier}`;
+  const amount = `${t.currency} ${new Decimal(t.amount).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
+  const [title, body] = m[lang];
+  db.notifications.unshift({
+    id: `n-${nanoid()}`,
+    kind: 'TRANSFER',
+    title,
+    body: body.replace('{amount}', amount).replace('{to}', to.trim()),
+    transferId: t.id,
+    accountId: null,
+    read: false,
+    createdAt: new Date(now).toISOString(),
+  });
+}
+
+function advanceAndNotify(db: MockDb, t: MockTransfer, now: number): boolean {
+  const before = t.status;
+  const changed = advance(t, now);
+  if (changed) notifyTransfer(db, t, before, now);
+  return changed;
+}
+
 function findTransfer(db: MockDb, id: string, now: number): MockTransfer {
   const t = db.transfers.find((x) => x.id === id);
   if (!t) throw new HttpError(404, 'NOT_FOUND');
-  if (advance(t, now)) scheduleSave();
+  if (advanceAndNotify(db, t, now)) scheduleSave();
   return t;
 }
 
@@ -517,7 +557,7 @@ route('POST', '/transfers', ({ db, req, now }) => {
 });
 
 route('GET', '/transfers', ({ db, req, now }) => {
-  db.transfers.forEach((t) => advance(t, now));
+  db.transfers.forEach((t) => advanceAndNotify(db, t, now));
   const q = req.query ?? {};
   let items = db.transfers.slice();
   if (q.accountId) items = items.filter((t) => t.sourceAccountId === q.accountId || t.destination.accountId === q.accountId);
@@ -573,7 +613,10 @@ route('POST', '/transfers/{id}/dispute', ({ db, params, req, now }) => {
 
 // ---------- Notifications (needs backend contract) ----------
 
-route('GET', '/notifications', ({ db }) => ok(db.notifications.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))));
+route('GET', '/notifications', ({ db, now }) => {
+  db.transfers.forEach((t) => advanceAndNotify(db, t, now));
+  return ok(db.notifications.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+});
 route('POST', '/notifications/{id}/read', ({ db, params }) => {
   const n = db.notifications.find((x) => x.id === params[0]);
   if (n) n.read = true;

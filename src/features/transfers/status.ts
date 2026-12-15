@@ -69,3 +69,22 @@ export function statusLabelKey(status: string) {
   const { key } = presentStatus(status);
   return { label: `status.${key}` as const, hint: `status.${key}_hint` as const };
 }
+
+/** Activity filter groups, built from the same mapping. */
+export type ActivityFilter = 'all' | 'inProgress' | 'checking' | 'completed' | 'notCompleted';
+
+const FILTER_OF: Record<CustomerStatus, Exclude<ActivityFilter, 'all'>> = {
+  preparing: 'inProgress',
+  awaitingApproval: 'inProgress',
+  inProgress: 'inProgress',
+  reversalPending: 'inProgress',
+  checking: 'checking',
+  completed: 'completed',
+  notCompleted: 'notCompleted',
+  expired: 'notCompleted',
+  reversed: 'notCompleted',
+};
+
+export function matchesFilter(status: string, filter: ActivityFilter): boolean {
+  return filter === 'all' || FILTER_OF[presentStatus(status).key] === filter;
+}
