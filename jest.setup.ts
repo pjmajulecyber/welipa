@@ -20,3 +20,13 @@ jest.mock('expo-secure-store', () => {
     }),
   };
 });
+
+// expo-crypto's native module is not available in Jest; use Node's crypto with the same API.
+jest.mock('expo-crypto', () => {
+  const nodeCrypto = jest.requireActual('crypto');
+  return {
+    CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+    randomUUID: () => nodeCrypto.randomUUID(),
+    digestStringAsync: (_alg: string, data: string) => Promise.resolve(nodeCrypto.createHash('sha256').update(data).digest('hex')),
+  };
+});

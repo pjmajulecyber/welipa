@@ -104,7 +104,7 @@ function transfer(partial: Partial<MockTransfer> & Pick<MockTransfer, 'id' | 'st
     destination: { type: 'OWN_ACCOUNT', accountId: 'acc-crdb', providerId: 'crdb-tz', maskedIdentifier: '•••• 4821', name: 'Asha Mussa', nameConfirmed: true },
     currency: 'TZS',
     note: null,
-    reference: `UM${partial.id.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)}`,
+    reference: `WL${partial.id.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)}`,
     providerReference: null,
     failureReason: null,
     failureCode: null,

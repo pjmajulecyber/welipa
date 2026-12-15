@@ -41,6 +41,7 @@ export type MockDb = {
   sessions: string[];
   devices: Device[];
   kyc: KycStatus;
+  kycDocType?: string;
   accounts: Account[];
   balances: Record<string, BalanceRecord>;
   accountTransactions: Record<string, AccountTransaction[]>;
@@ -54,7 +55,7 @@ export type MockDb = {
   challenges: Record<string, { phone: string; purpose: 'register' | 'login' | 'recovery'; expiresAt: string }>;
 };
 
-const STORAGE_KEY = 'um.mockdb.v1';
+const STORAGE_KEY = 'welipa.mockdb.v1';
 
 let db: MockDb | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;

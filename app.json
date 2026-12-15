@@ -1,21 +1,21 @@
 {
   "expo": {
-    "name": "Universal Money",
-    "slug": "universal-money",
+    "name": "Welipa",
+    "slug": "welipa",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "universalmoney",
+    "scheme": "welipa",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.universalmoney.app",
+      "bundleIdentifier": "com.welipa.app",
       "supportsTablet": false,
       "infoPlist": {
-        "NSFaceIDUsageDescription": "Use Face ID to unlock Universal Money."
+        "NSFaceIDUsageDescription": "Use Face ID to unlock Welipa."
       }
     },
     "android": {
-      "package": "com.universalmoney.app",
+      "package": "com.welipa.app",
       "adaptiveIcon": {
         "backgroundColor": "#4A1B4F",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -29,14 +29,24 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "asyncRoutes": {
+            "web": false,
+            "default": false
+          }
+        }
+      ],
       [
         "expo-splash-screen",
         {
           "backgroundColor": "#F3F4F6",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76,
-          "dark": { "backgroundColor": "#141217" }
+          "dark": {
+            "backgroundColor": "#141217"
+          }
         }
       ],
       "expo-secure-store",
@@ -44,7 +54,9 @@
       "expo-sharing",
       [
         "expo-local-authentication",
-        { "faceIDPermission": "Use Face ID to unlock Universal Money." }
+        {
+          "faceIDPermission": "Use Face ID to unlock Welipa."
+        }
       ],
       "expo-font"
     ],

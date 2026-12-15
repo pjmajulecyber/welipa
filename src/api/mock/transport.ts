@@ -24,6 +24,7 @@ import {
 import type { Transport, TransportRequest, TransportResponse } from '../transport';
 import { loadDb, type MockDb, type MockTransfer, scheduleSave } from './db';
 import { advance, anchor, scriptFor } from './engine';
+import { buildSeed } from './seed';
 import {
   CONNECTION_METHODS,
   corridorFee,
@@ -189,7 +190,9 @@ route('POST', '/auth/verify-phone', ({ db, req, now }) => {
       kycStatus: 'NOT_STARTED',
       createdAt: new Date(now).toISOString(),
     };
-    db.kyc = { status: 'NOT_STARTED', submittedAt: null, decidedAt: null, rejectionReason: null, documentsReceived: [], caseId: null };
+    // The mock serves one customer at a time: a new number starts with empty data.
+    const fresh = buildSeed('empty', now, db.scenario);
+    Object.assign(db, { kyc: fresh.kyc, accounts: [], balances: {}, accountTransactions: {}, transfers: [], idempotency: {}, quotes: {}, disputes: [], notifications: [], devices: [], sessions: [] });
   }
   const sessionId = nanoid();
   db.sessions.push(sessionId);
@@ -264,6 +267,7 @@ function kycTick(db: MockDb, now: number) {
 route('POST', '/kyc/start', ({ db, req }) => {
   const body = parse(KycStartRequestSchema, req.body);
   if (db.user) db.user = { ...db.user, firstName: body.firstName, lastName: body.lastName };
+  db.kycDocType = body.documentType;
   db.kyc = { status: 'IN_PROGRESS', submittedAt: null, decidedAt: null, rejectionReason: null, documentsReceived: [], caseId: `KYC-${nanoid().slice(0, 5).toUpperCase()}` };
   return ok(db.kyc);
 });
@@ -274,7 +278,8 @@ route('GET', '/kyc/status', ({ db, now }) => {
 route('POST', '/kyc/documents', ({ db, req, now }) => {
   const body = parse(KycDocumentUploadSchema, req.body);
   const docs = Array.from(new Set([...db.kyc.documentsReceived, body.side]));
-  const complete = ['FRONT', 'SELFIE'].every((s) => docs.includes(s as 'FRONT'));
+  const required = db.kycDocType === 'PASSPORT' ? ['FRONT', 'SELFIE'] : ['FRONT', 'BACK', 'SELFIE'];
+  const complete = required.every((s) => docs.includes(s as 'FRONT'));
   db.kyc = { ...db.kyc, documentsReceived: docs, status: complete ? 'SUBMITTED' : 'IN_PROGRESS', submittedAt: complete ? new Date(now).toISOString() : null };
   return ok(db.kyc);
 });
@@ -468,7 +473,7 @@ route('POST', '/transfers', ({ db, req, now }) => {
     total: quote.total,
     currency: quote.currency,
     note: body.note ?? null,
-    reference: `UM${id.slice(3, 11).toUpperCase()}`,
+    reference: `WL${id.slice(3, 11).toUpperCase()}`,
     providerReference: null,
     failureReason: null,
     failureCode: null,

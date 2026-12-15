@@ -26,6 +26,15 @@ module.exports = defineConfig([
     },
   },
   {
+    files: ['**/__tests__/**'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
+    files: ['scripts/**'],
+    languageOptions: { globals: { __dirname: 'readonly', require: 'readonly', module: 'readonly', process: 'readonly', console: 'readonly' } },
+    rules: { 'no-console': 'off' },
+  },
+  {
     files: ['src/api/**', 'src/dev/**', 'src/test/**', '**/__tests__/**', 'jest.setup.ts'],
     rules: { 'no-restricted-imports': 'off' },
   },

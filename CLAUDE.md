@@ -1,8 +1,8 @@
-# Universal Money — mobile app (frontend only)
+# Welipa — mobile app (frontend only)
 
 Expo + React Native + TypeScript (strict). One app for Android and iOS that shows a
 customer's existing mobile money and bank accounts and coordinates transfers through
-those providers. **Universal Money never holds customer money.** No backend lives here.
+those providers. **Welipa never holds customer money.** No backend lives here.
 
 ## Commands
 

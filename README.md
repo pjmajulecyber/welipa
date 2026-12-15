@@ -1,9 +1,9 @@
-# Universal Money — mobile app
+# Welipa — mobile app
 
-Customer app for **Universal Money**: connect the mobile money and bank accounts you already
+Customer app for **Welipa**: connect the mobile money and bank accounts you already
 have, see them in one place, and move money between them. Tanzania first.
 
-Universal Money **does not hold customer money**. It shows accounts held at other providers
+Welipa **does not hold customer money**. It shows accounts held at other providers
 and coordinates transfers through them.
 
 This repository is the **frontend only** (Expo + React Native + TypeScript). It runs end to end

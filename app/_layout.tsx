@@ -4,16 +4,18 @@ import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
 import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import { AppState, Platform } from 'react-native';
 
 import { ApiProvider } from '@/api/ApiProvider';
 import { buildApiClient } from '@/api';
-import { bootstrapDemoSession } from '@/dev/bootstrapDemoSession';
+import { DEV_TOOLS_ENABLED } from '@/dev/flags';
+import { useSession } from '@/features/auth/session';
+import { TransferWatcher } from '@/features/transfers/TransferWatcher';
 import i18n from '@/i18n';
-import { logger } from '@/lib/logger';
 import { setupOnlineManager } from '@/lib/network';
 import { createQueryClient } from '@/queryClient';
 import { usePrefs } from '@/state/prefs';
@@ -23,15 +25,73 @@ void SplashScreen.preventAutoHideAsync();
 setupOnlineManager();
 
 const queryClient = createQueryClient();
-const api = buildApiClient();
+const api = buildApiClient({ onSessionExpired: () => void useSession.getState().signOut('expired') });
 
-function ThemedStack() {
+/** Lock the app when it has been in the background for more than a minute. */
+const BACKGROUND_LOCK_MS = 60_000;
+
+function useBackgroundLock() {
+  const lock = useSession((s) => s.lock);
+  const since = useRef<number | null>(null);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background') since.current = Date.now();
+      if (state === 'active' && since.current && Date.now() - since.current > BACKGROUND_LOCK_MS) lock();
+      if (state === 'active') since.current = null;
+    });
+    return () => sub.remove();
+  }, [lock]);
+}
+
+function RootNavigator() {
   const theme = useTheme();
+  const status = useSession((s) => s.status);
+  useBackgroundLock();
+
+  // Signing out drops everything cached for the previous session.
+  useEffect(() => {
+    if (status === 'signedOut') queryClient.clear();
+  }, [status]);
+
+  // Go to the entry screen of each state explicitly, rather than relying on history fallback.
+  const previous = useRef<typeof status | null>(null);
+  useEffect(() => {
+    if (previous.current === status) return;
+    previous.current = status;
+    const target = { signedOut: '/welcome', needsPasscode: '/passcode-setup', locked: '/unlock', unlocked: '/', booting: null }[status];
+    if (target) router.replace(target as '/');
+  }, [status]);
+
   return (
     <>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
+      {status === 'unlocked' ? <TransferWatcher /> : null}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }}>
-        <Stack.Screen name="(tabs)" />
+        <Stack.Protected guard={status === 'signedOut'}>
+          <Stack.Screen name="(onboarding)/welcome" />
+          <Stack.Screen name="(onboarding)/language" />
+          <Stack.Screen name="(auth)/phone" />
+          <Stack.Screen name="(auth)/otp" />
+          <Stack.Screen name="(auth)/session-expired" />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'needsPasscode'}>
+          <Stack.Screen name="(auth)/passcode-setup" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="(auth)/biometrics" options={{ gestureEnabled: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'locked'}>
+          <Stack.Screen name="(auth)/unlock" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="(auth)/locked" options={{ gestureEnabled: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'unlocked'}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="kyc/index" />
+          <Stack.Screen name="kyc/details" />
+          <Stack.Screen name="kyc/documents" />
+        </Stack.Protected>
+        <Stack.Protected guard={DEV_TOOLS_ENABLED}>
+          <Stack.Screen name="dev" />
+        </Stack.Protected>
       </Stack>
     </>
   );
@@ -39,7 +99,8 @@ function ThemedStack() {
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold });
-  const [sessionReady, setSessionReady] = useState(false);
+  const status = useSession((s) => s.status);
+  const boot = useSession((s) => s.boot);
   const language = usePrefs((s) => s.language);
 
   useEffect(() => {
@@ -47,12 +108,10 @@ export default function RootLayout() {
   }, [language]);
 
   useEffect(() => {
-    bootstrapDemoSession(api)
-      .catch((e: unknown) => logger.warn('Demo session bootstrap failed', e))
-      .finally(() => setSessionReady(true));
-  }, []);
+    void boot();
+  }, [boot]);
 
-  const ready = fontsLoaded && sessionReady;
+  const ready = fontsLoaded && status !== 'booting';
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
@@ -63,7 +122,7 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <ApiProvider client={api}>
         <ThemeProvider>
-          <ThemedStack />
+          <RootNavigator />
         </ThemeProvider>
       </ApiProvider>
     </QueryClientProvider>

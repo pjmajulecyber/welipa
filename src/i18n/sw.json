@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Universal Money",
+    "appName": "Welipa",
     "demoData": "Data za majaribio",
     "demoDataA11y": "Programu hii inaonyesha data za majaribio. Hakuna pesa halisi inayohusika.",
     "retry": "Jaribu tena",
@@ -12,7 +12,18 @@
     "refresh": "Onyesha upya",
     "back": "Rudi",
     "done": "Imekamilika",
-    "comingNext": "Sehemu hii inajengwa katika awamu inayofuata."
+    "comingNext": "Sehemu hii inajengwa katika awamu inayofuata.",
+    "or": "au",
+    "skip": "Ruka",
+    "notNow": "Si sasa",
+    "save": "Hifadhi",
+    "edit": "Hariri",
+    "copy": "Nakili",
+    "copied": "Imenakiliwa",
+    "yes": "Ndiyo",
+    "no": "Hapana",
+    "submit": "Wasilisha",
+    "tryAgainLater": "Tafadhali jaribu tena baada ya dakika chache."
   },
   "tabs": {
     "home": "Mwanzo",
@@ -123,7 +134,7 @@
     "connectAccount": "Unganisha akaunti",
     "manageAccounts": "Simamia",
     "firstRunTitle": "Unganisha akaunti yako ya kwanza",
-    "firstRunBody": "Ongeza akaunti za pesa za simu au za benki unazotumia tayari. Pesa zako zinabaki kwa mtoa huduma wako. Universal Money inaonyesha akaunti zako mahali pamoja na kukusaidia kuhamisha pesa kati yake.",
+    "firstRunBody": "Ongeza akaunti za pesa za simu au za benki unazotumia tayari. Pesa zako zinabaki kwa mtoa huduma wako. Welipa inaonyesha akaunti zako mahali pamoja na kukusaidia kuhamisha pesa kati yake.",
     "firstRunStep1": "Chagua mtoa huduma wako",
     "firstRunStep2": "Kubali kile programu inaweza kuona na kufanya",
     "firstRunStep3": "Thibitisha kuwa akaunti ni yako",
@@ -135,12 +146,243 @@
   },
   "dev": {
     "title": "Zana za wasanidi",
-    "subtitle": "Zinapatikana kwenye matoleo ya majaribio tu.",
-    "resetSeeded": "Weka upya data za majaribio (zenye akaunti)",
+    "subtitle": "Zinapatikana tu kwenye matoleo ya majaribio yanayotumia data za majaribio. Hubadilisha tabia ya seva ya majaribio.",
+    "resetSeeded": "Weka upya data za majaribio (Asha, mwenye akaunti)",
     "resetEmpty": "Weka upya data za majaribio (mtumiaji mpya)",
-    "resetDone": "Data za majaribio zimewekwa upya."
+    "resetDone": "Data za majaribio zimewekwa upya.",
+    "scenario": "Hali ya majaribio",
+    "data": "Data za majaribio",
+    "scenarioSet": "Hali: {{name}}",
+    "scenarios": {
+      "success": {
+        "label": "Mafanikio",
+        "hint": "Kila kitu kinafanya kazi. Miamala hukamilika ndani ya sekunde 12 hivi."
+      },
+      "insufficient_funds": {
+        "label": "Salio halitoshi",
+        "hint": "M-Pesa inakataa malipo baada ya idhini."
+      },
+      "invalid_destination": {
+        "label": "Mpokeaji si sahihi",
+        "hint": "Benki haiwezi kupata wapokeaji wapya."
+      },
+      "provider_unavailable": {
+        "label": "Mtoa huduma hapatikani",
+        "hint": "M-Pesa haijibu: salio, bei na kuunganisha vinashindwa."
+      },
+      "timeout_then_success": {
+        "label": "Muda umeisha, kisha mafanikio",
+        "hint": "Hakuna jibu kwa wakati (Tunahakiki), kisha inathibitishwa baada ya sekunde 40 hivi."
+      },
+      "timeout_then_failed": {
+        "label": "Muda umeisha, kisha imeshindwa",
+        "hint": "Hakuna jibu kwa wakati (Tunahakiki), kisha inathibitishwa imeshindwa baada ya sekunde 40 hivi."
+      },
+      "authorization_expired": {
+        "label": "Idhini imeisha muda",
+        "hint": "Ombi la idhini halijibiwi; muamala unaisha muda."
+      },
+      "quote_expired": {
+        "label": "Bei imeisha muda",
+        "hint": "Bei hudumu sekunde 15 na inayofuata ni ghali zaidi."
+      },
+      "reversal": {
+        "label": "Urejeshaji",
+        "hint": "Benki inarudisha malipo; urejeshaji unafuata."
+      },
+      "balance_unavailable": {
+        "label": "Salio halipatikani",
+        "hint": "Ukaguzi wa salio unashindwa; salio la mwisho linaonyeshwa."
+      },
+      "offline": {
+        "label": "Hakuna mtandao",
+        "hint": "Kila ombi linashindwa kana kwamba simu haina mtandao."
+      },
+      "session_expired": {
+        "label": "Muda wa kuingia umeisha",
+        "hint": "Muda wa kuingia unaisha kwenye ombi linalofuata."
+      },
+      "kyc_rejected": {
+        "label": "Utambulisho umekataliwa",
+        "hint": "Ukaguzi wa utambulisho unakataliwa pamoja na sababu."
+      }
+    }
   },
   "accounts": {
     "endingIn": "inayoishia {{digits}}"
+  },
+  "errors": {
+    "OFFLINE": "Huna mtandao. Hakuna kilichotumwa. Angalia muunganisho wako na ujaribu tena.",
+    "TIMEOUT": "Hatukupata jibu kwa wakati.",
+    "UNAUTHORIZED": "Tafadhali ingia tena.",
+    "SESSION_EXPIRED": "Muda wako wa kuingia umeisha. Tafadhali ingia tena.",
+    "ACCOUNT_LOCKED": "Akaunti hii imefungwa kwa usalama wako. Tumia urejeshaji wa akaunti kuifungua.",
+    "VALIDATION": "Baadhi ya taarifa si sahihi. Tafadhali angalia na ujaribu tena.",
+    "INVALID_OTP": "Namba hiyo si sahihi au muda wake umeisha. Angalia SMS na ujaribu tena.",
+    "NOT_FOUND": "Hatukuweza kupata hiyo.",
+    "CONFLICT": "Hilo haliwezekani kwa sasa.",
+    "PROVIDER_UNAVAILABLE": "Mtoa huduma hapatikani kwa sasa. Hakuna pesa iliyohamishwa. Tafadhali jaribu tena baadaye.",
+    "INSUFFICIENT_FUNDS": "Hakuna pesa za kutosha kwenye akaunti. Hakuna pesa iliyohamishwa.",
+    "INVALID_DESTINATION": "Mtoa huduma hakuweza kupata akaunti hiyo. Hakuna pesa iliyohamishwa. Angalia namba na ujaribu tena.",
+    "LIMIT_EXCEEDED": "Kiasi hicho kiko nje ya viwango vya akaunti hii.",
+    "QUOTE_EXPIRED": "Bei ya muamala huu imeisha muda. Hakuna kilichotumwa. Pata bei mpya ili kuendelea.",
+    "QUOTE_CHANGED": "Taarifa zimebadilika. Hakuna kilichotumwa. Tafadhali zipitie tena.",
+    "CORRIDOR_UNAVAILABLE": "Kutuma kati ya watoa huduma hawa bado hakupatikani. Hakuna pesa iliyohamishwa.",
+    "CAPABILITY_MISSING": "Akaunti hii bado haiwezi kufanya hivyo.",
+    "KYC_REQUIRED": "Thibitisha utambulisho wako kabla ya kutuma pesa.",
+    "NOT_CANCELLABLE": "Muamala huu hauwezi kughairiwa tena.",
+    "SERVER_ERROR": "Kuna tatizo upande wetu.",
+    "UNKNOWN": "Kuna tatizo.",
+    "moneyMaybe": "Huenda pesa zako zimeshatumwa, kwa hiyo tafadhali usitume tena. Angalia Miamala kwa hali ya sasa."
+  },
+  "welcome": {
+    "tagline": "Akaunti zako zote. Programu moja.",
+    "body": "Ona akaunti zako za pesa za simu na za benki mahali pamoja na uhamishe pesa kati yake.",
+    "point1": "Pesa zako zinabaki M‑Pesa, benki yako au kwa mtoa huduma wako mwingine. Welipa haizishikilii kamwe.",
+    "point2": "Unaidhinisha kila malipo kupitia mtoa huduma wako, kwenye simu yako.",
+    "point3": "Welipa haitakuomba kamwe PIN ya pesa za simu wala nenosiri la benki.",
+    "getStarted": "Anza",
+    "haveAccount": "Tayari nina akaunti",
+    "language": "Lugha",
+    "devSkip": "Ruka kuingia kama mteja wa majaribio (Asha)",
+    "devTools": "Zana za wasanidi"
+  },
+  "language": {
+    "title": "Chagua lugha yako",
+    "subtitle": "Unaweza kubadilisha baadaye kwenye Wasifu.",
+    "en": "English",
+    "sw": "Kiswahili"
+  },
+  "phone": {
+    "titleRegister": "Namba yako ya simu",
+    "titleLogin": "Ingia",
+    "titleRecovery": "Rejesha akaunti yako",
+    "subtitle": "Tutakutumia namba ya tarakimu 6 kwa SMS kuthibitisha kuwa ni wewe.",
+    "subtitleRecovery": "Weka namba uliyojisajili nayo. Tutakutumia namba ya uthibitisho.",
+    "country": "Nchi",
+    "label": "Namba ya simu",
+    "example": "Kwa mfano {{example}}",
+    "invalid": "Weka namba sahihi ya simu ya {{country}}.",
+    "send": "Tuma namba",
+    "noAccount": "Hakuna akaunti ya Welipa kwa namba hii.",
+    "createInstead": "Fungua akaunti badala yake",
+    "countries": {
+      "TZ": "Tanzania",
+      "KE": "Kenya",
+      "UG": "Uganda"
+    }
+  },
+  "otp": {
+    "title": "Weka namba ya uthibitisho",
+    "subtitle": "Tumetuma namba ya tarakimu {{length}} kwa {{phone}}.",
+    "label": "Namba ya uthibitisho",
+    "verify": "Thibitisha",
+    "resendIn": "Tuma namba mpya baada ya sekunde {{seconds}}",
+    "resend": "Tuma namba mpya",
+    "resent": "Tumetuma namba mpya.",
+    "changeNumber": "Badilisha namba",
+    "demoHint": "Majaribio: tumia namba 123456"
+  },
+  "passcode": {
+    "createTitle": "Weka nambasiri yako ya Welipa",
+    "createBody": "Utatumia nambasiri hii ya tarakimu 6 kufungua Welipa kwenye simu hii.",
+    "notPin": "Usitumie PIN yako ya M‑Pesa, Airtel Money, Mixx au benki. Chagua namba tofauti.",
+    "confirmTitle": "Iweke tena",
+    "confirmBody": "Weka nambasiri yako mpya ya Welipa tena kuithibitisha.",
+    "mismatch": "Hazilingani. Tuanze tena.",
+    "weak": "Hiyo ni rahisi kubahatisha. Chagua nambasiri isiyo mfululizo wala tarakimu zinazojirudia.",
+    "unlockTitle": "Weka nambasiri yako ya Welipa",
+    "wrong_one": "Si sahihi. Imebaki jaribio {{count}} kabla Welipa haijafungwa kwa dakika 5.",
+    "wrong_other": "Si sahihi. Yamebaki majaribio {{count}} kabla Welipa haijafungwa kwa dakika 5.",
+    "forgot": "Umesahau nambasiri?",
+    "forgotTitle": "Weka nambasiri mpya?",
+    "forgotBody": "Utatoka kwenye simu hii, kisha uthibitishe namba yako kwa SMS na uweke nambasiri mpya. Akaunti zako na historia zinabaki salama.",
+    "forgotConfirm": "Weka nambasiri mpya",
+    "delete": "Futa",
+    "useBiometrics": "Fungua kwa bayometriki",
+    "entered": "Tarakimu {{count}} kati ya {{total}} zimewekwa",
+    "biometricPrompt": "Fungua Welipa"
+  },
+  "biometrics": {
+    "title": "Fungua kwa alama ya kidole au uso?",
+    "body": "Tumia alama ya kidole au utambuzi wa uso wa simu yako kufungua Welipa haraka. Nambasiri yako ya Welipa bado itafanya kazi.",
+    "enable": "Tumia bayometriki",
+    "unavailable": "Simu hii haijawekwa alama ya kidole wala utambuzi wa uso. Unaweza kuwasha baadaye kwenye Wasifu › Usalama."
+  },
+  "locked": {
+    "title": "Welipa imefungwa",
+    "body": "Umekosea nambasiri mara nyingi. Kwa usalama wako, Welipa imefungwa kwenye simu hii.",
+    "wait": "Jaribu tena baada ya {{time}}.",
+    "ready": "Unaweza kujaribu tena sasa.",
+    "tryAgain": "Weka nambasiri",
+    "recover": "Rejesha kwa namba yako ya simu"
+  },
+  "expired": {
+    "title": "Muda wako wa kuingia umeisha",
+    "body": "Kwa usalama wako, umetolewa. Ingia tena ili kuendelea. Hakuna kilichobadilika kwenye akaunti zako.",
+    "signIn": "Ingia tena"
+  },
+  "kyc": {
+    "title": "Thibitisha utambulisho wako",
+    "intro": "Sheria inatutaka tuthibitishe wewe ni nani kabla ya kutuma pesa. Inachukua takriban dakika 3.",
+    "need1": "Kitambulisho chako: NIDA, pasipoti, leseni ya udereva au kadi ya mpiga kura",
+    "need2": "Mwanga mzuri kwa picha zilizo wazi",
+    "start": "Anza",
+    "banner": "Thibitisha utambulisho wako ili kutuma pesa.",
+    "bannerAction": "Thibitisha sasa",
+    "detailsTitle": "Taarifa zako",
+    "detailsBody": "Ziandike kama zilivyo kwenye kitambulisho chako.",
+    "firstName": "Jina la kwanza",
+    "lastName": "Jina la ukoo",
+    "dob": "Tarehe ya kuzaliwa",
+    "dobHelper": "Siku / mwezi / mwaka, kwa mfano 14/03/1992",
+    "dobInvalid": "Weka tarehe halisi kama DD/MM/YYYY. Lazima uwe na miaka 18 au zaidi.",
+    "docType": "Aina ya kitambulisho",
+    "docNumber": "Namba ya kitambulisho",
+    "required": "Hii inahitajika.",
+    "docNumberInvalid": "Weka namba kamili ya kitambulisho.",
+    "docTypes": {
+      "NIDA": "Kitambulisho cha Taifa (NIDA)",
+      "PASSPORT": "Pasipoti",
+      "DRIVING_LICENCE": "Leseni ya udereva",
+      "VOTER_ID": "Kadi ya mpiga kura"
+    },
+    "docsTitle": "Picha za kitambulisho chako",
+    "docsBody": "Piga picha zilizo wazi, pembe zote nne zikionekana na bila mng'ao.",
+    "side": {
+      "FRONT": "Mbele ya kitambulisho",
+      "BACK": "Nyuma ya kitambulisho",
+      "SELFIE": "Picha ya uso wako"
+    },
+    "sideHint": {
+      "FRONT": "Inahitajika",
+      "BACK": "Inahitajika kwa vitambulisho vya kadi",
+      "SELFIE": "Inahitajika. Angalia kamera moja kwa moja."
+    },
+    "take": "Piga picha",
+    "retake": "Piga tena",
+    "received": "Imepokelewa",
+    "uploading": "Inapakia",
+    "submit": "Wasilisha kwa ukaguzi",
+    "cameraDenied": "Ruhusa ya kamera imezimwa. Iruhusu kwenye mipangilio ya simu, au chagua picha.",
+    "choosePhoto": "Chagua picha",
+    "status": {
+      "SUBMITTED": "Imewasilishwa",
+      "UNDER_REVIEW": "Inakaguliwa",
+      "APPROVED": "Umethibitishwa",
+      "REJECTED": "Haikukubaliwa",
+      "NOT_STARTED": "Hujathibitishwa",
+      "IN_PROGRESS": "Inaendelea"
+    },
+    "submittedTitle": "Asante, tumepokea taarifa zako",
+    "submittedBody": "Tunakagua kitambulisho chako. Kwa kawaida huchukua dakika chache, na tutakujulisha. Kwa sasa unaweza kutumia Welipa kuona akaunti zako.",
+    "reviewTitle": "Tunakagua kitambulisho chako",
+    "approvedTitle": "Umethibitishwa",
+    "approvedBody": "Sasa unaweza kutuma pesa kati ya akaunti zako.",
+    "rejectedTitle": "Hatukuweza kuthibitisha kitambulisho chako",
+    "rejectedReason": "Sababu: {{reason}}",
+    "tryAgain": "Jaribu tena",
+    "caseRef": "Kumbukumbu {{ref}}",
+    "goHome": "Nenda Mwanzo"
   }
 }

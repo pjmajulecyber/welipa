@@ -77,6 +77,16 @@ export function HomeScreen() {
         </View>
       ) : null}
 
+      {me.data && me.data.kycStatus !== 'APPROVED' ? (
+        <Banner
+          tone={me.data.kycStatus === 'REJECTED' ? 'danger' : 'info'}
+          icon="id-card-outline"
+          title={t(`kyc.status.${me.data.kycStatus}`)}
+          body={t('kyc.banner')}
+          action={<Button variant="secondary" block={false} compact label={t('kyc.bannerAction')} onPress={() => router.push('/kyc')} />}
+        />
+      ) : null}
+
       {accountsQ.isPending ? (
         <Card padded={false}>
           <LoadingRows rows={3} />

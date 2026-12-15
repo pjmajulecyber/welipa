@@ -34,7 +34,7 @@ export const AuthResultSchema = z.object({
 export type AuthResult = z.infer<typeof AuthResultSchema>;
 
 /**
- * Login is phone + OTP (device-bound). The Universal Money passcode is checked on the device
+ * Login is phone + OTP (device-bound). The Welipa passcode is checked on the device
  * for app unlock and is never sent anywhere. It is unrelated to any provider PIN.
  */
 export const LoginRequestSchema = z.object({ phone: PhoneE164Schema, deviceId: IdSchema });

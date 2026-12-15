@@ -28,6 +28,6 @@ export const usePrefs = create<PrefsState>()(
       setThemeMode: (themeMode) => set({ themeMode }),
       setBiometricsEnabled: (biometricsEnabled) => set({ biometricsEnabled }),
     }),
-    { name: 'um.prefs', storage: createJSONStorage(() => AsyncStorage) },
+    { name: 'welipa.prefs', storage: createJSONStorage(() => AsyncStorage) },
   ),
 );
