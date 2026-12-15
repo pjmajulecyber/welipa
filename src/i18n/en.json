@@ -1,0 +1,146 @@
+{
+  "common": {
+    "appName": "Universal Money",
+    "demoData": "Demo data",
+    "demoDataA11y": "This app is showing demo data. No real money is involved.",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "close": "Close",
+    "continue": "Continue",
+    "seeAll": "See all",
+    "loading": "Loading",
+    "refresh": "Refresh",
+    "back": "Back",
+    "done": "Done",
+    "comingNext": "This section is being built in the next phase."
+  },
+  "tabs": {
+    "home": "Home",
+    "accounts": "Accounts",
+    "transfer": "Transfer",
+    "activity": "Activity",
+    "profile": "Profile"
+  },
+  "time": {
+    "justNow": "just now",
+    "minutesAgo_one": "{{count}} min ago",
+    "minutesAgo_other": "{{count}} min ago",
+    "hoursAgo_one": "{{count}} hour ago",
+    "hoursAgo_other": "{{count}} hours ago",
+    "yesterdayAt": "yesterday at {{time}}",
+    "onDate": "{{date}} at {{time}}",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "months": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ]
+  },
+  "currency": {
+    "TZS": "Tanzanian shillings",
+    "KES": "Kenyan shillings",
+    "UGX": "Ugandan shillings",
+    "USD": "US dollars"
+  },
+  "state": {
+    "offlineTitle": "You're offline",
+    "offlineBody": "Showing what we last saw. We'll update when you're back online.",
+    "errorTitle": "Something went wrong",
+    "errorBody": "We couldn't load this. No money has moved.",
+    "partial": "Some information couldn't be loaded. What you see may be incomplete."
+  },
+  "balance": {
+    "checked": "Checked {{when}}",
+    "notSupported": "{{provider}} doesn't share balances with apps",
+    "unavailable": "Couldn't check balance",
+    "checking": "Checking balance",
+    "hidden": "Balance hidden",
+    "showBalances": "Show balances",
+    "hideBalances": "Hide balances",
+    "includesAll_one": "From {{count}} account",
+    "includesAll_other": "From all {{count}} accounts",
+    "includesSome": "From {{included}} of {{total}} accounts. {{missing}} not available.",
+    "oldestCheck": "Oldest check {{when}}",
+    "a11yAmount": "{{amount}} {{currencyName}}",
+    "gap": {
+      "NEEDS_VERIFICATION": "Confirm this account is yours to see its balance",
+      "NEEDS_PERMISSION": "You haven't allowed balance checks for this account",
+      "NOT_TRANSACTION_ENABLED": "Balance not available",
+      "PROVIDER_UNSUPPORTED": "{{provider}} doesn't share balances with apps",
+      "PROVIDER_UNAVAILABLE": "{{provider}} isn't responding right now"
+    },
+    "lastKnown": "Last seen {{when}}. Couldn't check now.",
+    "noLastKnown": "Couldn't check balance. Pull down to try again."
+  },
+  "access": {
+    "CONNECTED": "Connected",
+    "VERIFIED": "Verified",
+    "TRANSACTION_ENABLED": "Can send",
+    "CONNECTED_hint": "Registered in the app. Ownership not confirmed yet.",
+    "VERIFIED_hint": "You've confirmed you own this account.",
+    "TRANSACTION_ENABLED_hint": "You can send money from this account."
+  },
+  "status": {
+    "preparing": "Preparing",
+    "preparing_hint": "Nothing has been sent.",
+    "awaitingApproval": "Waiting for your approval",
+    "awaitingApproval_hint": "Approve it with {{provider}} on your phone.",
+    "inProgress": "In progress",
+    "inProgress_hint": "Sent to {{provider}}. Not confirmed yet.",
+    "completed": "Completed",
+    "completed_hint": "{{provider}} confirmed it.",
+    "notCompleted": "Not completed",
+    "notCompleted_hint": "It didn't go through. No money left your account.",
+    "expired": "Expired",
+    "expired_hint": "It wasn't approved in time. No money left your account.",
+    "checking": "Checking",
+    "checking_hint": "We haven't had confirmation from {{provider}} yet. Your money may have been sent, so please don't send it again. We're still checking and will notify you.",
+    "reversalPending": "Reversal in progress",
+    "reversalPending_hint": "The money hasn't been returned yet.",
+    "reversed": "Reversed",
+    "reversed_hint": "{{provider}} confirmed the money was returned."
+  },
+  "home": {
+    "title": "Home",
+    "greeting": "Hello, {{name}}",
+    "greetingNoName": "Hello",
+    "needsAttention": "Needs your attention",
+    "balances": "Your balances",
+    "accounts": "Your accounts",
+    "recent": "Recent activity",
+    "noRecent": "No transfers yet. When you send money, it shows here.",
+    "send": "Send money",
+    "connectAccount": "Connect an account",
+    "manageAccounts": "Manage",
+    "firstRunTitle": "Connect your first account",
+    "firstRunBody": "Add the mobile money or bank accounts you already use. Your money stays with your own provider. Universal Money shows your accounts in one place and helps you move money between them.",
+    "firstRunStep1": "Choose your provider",
+    "firstRunStep2": "Agree to what the app can see and do",
+    "firstRunStep3": "Confirm the account is yours",
+    "transferTo": "To {{name}}",
+    "transferFrom": "From {{name}}",
+    "viewTransfer": "View transfer",
+    "accountsError": "We couldn't load your accounts. Your money is safe with your providers.",
+    "defaultAccount": "Default"
+  },
+  "dev": {
+    "title": "Developer tools",
+    "subtitle": "Only in development builds.",
+    "resetSeeded": "Reset demo data (with accounts)",
+    "resetEmpty": "Reset demo data (new user)",
+    "resetDone": "Demo data reset."
+  },
+  "accounts": {
+    "endingIn": "ending in {{digits}}"
+  }
+}

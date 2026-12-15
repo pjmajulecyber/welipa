@@ -1,0 +1,146 @@
+{
+  "common": {
+    "appName": "Universal Money",
+    "demoData": "Data za majaribio",
+    "demoDataA11y": "Programu hii inaonyesha data za majaribio. Hakuna pesa halisi inayohusika.",
+    "retry": "Jaribu tena",
+    "cancel": "Ghairi",
+    "close": "Funga",
+    "continue": "Endelea",
+    "seeAll": "Ona zote",
+    "loading": "Inapakia",
+    "refresh": "Onyesha upya",
+    "back": "Rudi",
+    "done": "Imekamilika",
+    "comingNext": "Sehemu hii inajengwa katika awamu inayofuata."
+  },
+  "tabs": {
+    "home": "Mwanzo",
+    "accounts": "Akaunti",
+    "transfer": "Tuma",
+    "activity": "Miamala",
+    "profile": "Wasifu"
+  },
+  "time": {
+    "justNow": "sasa hivi",
+    "minutesAgo_one": "dakika {{count}} iliyopita",
+    "minutesAgo_other": "dakika {{count}} zilizopita",
+    "hoursAgo_one": "saa {{count}} iliyopita",
+    "hoursAgo_other": "saa {{count}} zilizopita",
+    "yesterdayAt": "jana saa {{time}}",
+    "onDate": "{{date}} saa {{time}}",
+    "today": "Leo",
+    "yesterday": "Jana",
+    "months": [
+      "Jan",
+      "Feb",
+      "Mac",
+      "Apr",
+      "Mei",
+      "Jun",
+      "Jul",
+      "Ago",
+      "Sep",
+      "Okt",
+      "Nov",
+      "Des"
+    ]
+  },
+  "currency": {
+    "TZS": "shilingi za Kitanzania",
+    "KES": "shilingi za Kenya",
+    "UGX": "shilingi za Uganda",
+    "USD": "dola za Marekani"
+  },
+  "state": {
+    "offlineTitle": "Huna mtandao",
+    "offlineBody": "Tunaonyesha taarifa tulizoziona mwisho. Tutasasisha ukirudi mtandaoni.",
+    "errorTitle": "Kuna tatizo",
+    "errorBody": "Hatukuweza kupakia hii. Hakuna pesa iliyohamishwa.",
+    "partial": "Baadhi ya taarifa hazikupakia. Unachokiona huenda hakijakamilika."
+  },
+  "balance": {
+    "checked": "Imeangaliwa {{when}}",
+    "notSupported": "{{provider}} haitoi salio kwa programu nyingine",
+    "unavailable": "Hatukuweza kuangalia salio",
+    "checking": "Tunaangalia salio",
+    "hidden": "Salio limefichwa",
+    "showBalances": "Onyesha salio",
+    "hideBalances": "Ficha salio",
+    "includesAll_one": "Kutoka akaunti {{count}}",
+    "includesAll_other": "Kutoka akaunti zote {{count}}",
+    "includesSome": "Kutoka akaunti {{included}} kati ya {{total}}. {{missing}} haipatikani.",
+    "oldestCheck": "Ukaguzi wa zamani zaidi {{when}}",
+    "a11yAmount": "{{currencyName}} {{amount}}",
+    "gap": {
+      "NEEDS_VERIFICATION": "Thibitisha kuwa akaunti hii ni yako ili kuona salio",
+      "NEEDS_PERMISSION": "Hujaruhusu salio la akaunti hii kuangaliwa",
+      "NOT_TRANSACTION_ENABLED": "Salio halipatikani",
+      "PROVIDER_UNSUPPORTED": "{{provider}} haitoi salio kwa programu nyingine",
+      "PROVIDER_UNAVAILABLE": "{{provider}} haipatikani kwa sasa"
+    },
+    "lastKnown": "Lilionekana {{when}}. Hatukuweza kuangalia sasa.",
+    "noLastKnown": "Hatukuweza kuangalia salio. Vuta chini kujaribu tena."
+  },
+  "access": {
+    "CONNECTED": "Imeunganishwa",
+    "VERIFIED": "Imethibitishwa",
+    "TRANSACTION_ENABLED": "Inaweza kutuma",
+    "CONNECTED_hint": "Imesajiliwa kwenye programu. Umiliki bado haujathibitishwa.",
+    "VERIFIED_hint": "Umethibitisha kuwa akaunti hii ni yako.",
+    "TRANSACTION_ENABLED_hint": "Unaweza kutuma pesa kutoka akaunti hii."
+  },
+  "status": {
+    "preparing": "Inaandaliwa",
+    "preparing_hint": "Hakuna kilichotumwa bado.",
+    "awaitingApproval": "Inasubiri idhini yako",
+    "awaitingApproval_hint": "Idhinisha kupitia {{provider}} kwenye simu yako.",
+    "inProgress": "Inaendelea",
+    "inProgress_hint": "Imetumwa kwa {{provider}}. Bado haijathibitishwa.",
+    "completed": "Imekamilika",
+    "completed_hint": "{{provider}} imethibitisha.",
+    "notCompleted": "Haikukamilika",
+    "notCompleted_hint": "Haikufanikiwa. Hakuna pesa iliyotoka kwenye akaunti yako.",
+    "expired": "Muda umeisha",
+    "expired_hint": "Haikuidhinishwa kwa wakati. Hakuna pesa iliyotoka kwenye akaunti yako.",
+    "checking": "Tunahakiki",
+    "checking_hint": "Bado hatujapata uthibitisho kutoka {{provider}}. Huenda pesa zako zimeshatumwa, kwa hiyo tafadhali usitume tena. Tunaendelea kuhakiki na tutakujulisha.",
+    "reversalPending": "Inarejeshwa",
+    "reversalPending_hint": "Pesa bado hazijarudishwa.",
+    "reversed": "Imerejeshwa",
+    "reversed_hint": "{{provider}} imethibitisha pesa zimerudishwa."
+  },
+  "home": {
+    "title": "Mwanzo",
+    "greeting": "Habari, {{name}}",
+    "greetingNoName": "Habari",
+    "needsAttention": "Inahitaji uangalizi wako",
+    "balances": "Salio lako",
+    "accounts": "Akaunti zako",
+    "recent": "Miamala ya karibuni",
+    "noRecent": "Bado hujatuma pesa. Ukituma, itaonekana hapa.",
+    "send": "Tuma pesa",
+    "connectAccount": "Unganisha akaunti",
+    "manageAccounts": "Simamia",
+    "firstRunTitle": "Unganisha akaunti yako ya kwanza",
+    "firstRunBody": "Ongeza akaunti za pesa za simu au za benki unazotumia tayari. Pesa zako zinabaki kwa mtoa huduma wako. Universal Money inaonyesha akaunti zako mahali pamoja na kukusaidia kuhamisha pesa kati yake.",
+    "firstRunStep1": "Chagua mtoa huduma wako",
+    "firstRunStep2": "Kubali kile programu inaweza kuona na kufanya",
+    "firstRunStep3": "Thibitisha kuwa akaunti ni yako",
+    "transferTo": "Kwa {{name}}",
+    "transferFrom": "Kutoka {{name}}",
+    "viewTransfer": "Angalia muamala",
+    "accountsError": "Hatukuweza kupakia akaunti zako. Pesa zako ziko salama kwa watoa huduma wako.",
+    "defaultAccount": "Chaguo-msingi"
+  },
+  "dev": {
+    "title": "Zana za wasanidi",
+    "subtitle": "Zinapatikana kwenye matoleo ya majaribio tu.",
+    "resetSeeded": "Weka upya data za majaribio (zenye akaunti)",
+    "resetEmpty": "Weka upya data za majaribio (mtumiaji mpya)",
+    "resetDone": "Data za majaribio zimewekwa upya."
+  },
+  "accounts": {
+    "endingIn": "inayoishia {{digits}}"
+  }
+}
