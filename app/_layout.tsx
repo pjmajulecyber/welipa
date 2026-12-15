@@ -95,6 +95,10 @@ function RootNavigator() {
           <Stack.Screen name="accounts/[id]/index" />
           <Stack.Screen name="accounts/[id]/verify" />
           <Stack.Screen name="accounts/[id]/permissions" />
+          <Stack.Screen name="transfer/destination" />
+          <Stack.Screen name="transfer/amount" />
+          <Stack.Screen name="transfer/review" />
+          <Stack.Screen name="transfer/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={DEV_TOOLS_ENABLED}>
           <Stack.Screen name="dev" />

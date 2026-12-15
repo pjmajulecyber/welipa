@@ -507,6 +507,12 @@ route('POST', '/transfers', ({ db, req, now }) => {
   db.transfers.unshift(t);
   db.idempotency[key] = id;
   delete db.quotes[quote.id];
+  if (db.scenario === 'timeout_then_success' || db.scenario === 'timeout_then_failed') {
+    // The transfer was created, but the reply is "lost": the app must show Checking and retry
+    // with the same Idempotency-Key, which returns this same transfer.
+    scheduleSave();
+    throw new ApiError('TIMEOUT');
+  }
   return ok(publicTransfer(t), 201);
 });
 
