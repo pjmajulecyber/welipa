@@ -46,7 +46,8 @@ describe('ActivityScreen', () => {
     const { api } = await makeTestClient();
     await renderWithProviders(<ActivityScreen />, api);
     expect(await screen.findByText(/^\d+ transfers$/)).toBeOnTheScreen();
-    expect(screen.getByText('Today')).toBeOnTheScreen();
+    // The newest seeded transfer is 25 minutes old, so it is under Today or (just after midnight) Yesterday.
+    expect(screen.getAllByText(/^(Today|Yesterday)$/).length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByRole('button', { name: 'Checking' }));
     expect(await screen.findByText('1 transfer')).toBeOnTheScreen();
   });

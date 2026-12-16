@@ -13,6 +13,9 @@ npm run typecheck         # tsc --noEmit
 npm run lint              # eslint (expo config)
 npm test                  # jest + React Native Testing Library
 npm run check             # typecheck + lint + test
+npm run preview           # export web build to dist/ and serve it on :8081
+npm run i18n:review       # regenerate docs/swahili-review.md after editing sw.json
+npm run branding          # regenerate icons/splash/favicon from assets/branding/welipa-mark.svg
 ```
 
 Always add Expo packages with `npx expo install <pkg>` (in this sandbox `EXPO_OFFLINE=1 npx expo install`).

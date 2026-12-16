@@ -58,6 +58,13 @@
           "faceIDPermission": "Use Face ID to unlock Welipa."
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Welipa uses the camera to photograph your ID for identity checks.",
+          "photosPermission": "Welipa uses your photos only if you choose an ID photo from your library."
+        }
+      ],
       "expo-font"
     ],
     "experiments": {
