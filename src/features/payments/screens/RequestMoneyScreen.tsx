@@ -4,7 +4,7 @@ import { Share } from 'react-native';
 
 import type { PaymentRequest } from '@/api/schemas';
 import { AppText, Banner, Button, Card, ErrorState, QrCode, Screen, TextField } from '@/components';
-import { formatRelative } from '@/lib/dates';
+import { formatAt } from '@/lib/dates';
 import { errorMessage } from '@/lib/errorMessage';
 import { logger } from '@/lib/logger';
 import { displayDecimals, formatMoney, parseAmountInput, toAmountString } from '@/lib/money';
@@ -75,7 +75,7 @@ export function RequestMoneyScreen() {
           {request.note ? <AppText color="muted">{request.note}</AppText> : null}
           <QrCode payload={request.qrPayload} accessibilityLabel={t('receive.requestQrA11y', { amount: amountText })} />
           <AppText variant="meta" color="muted">
-            {t('receive.expires', { when: formatRelative(request.expiresAt, t) })}
+            {t('receive.expires', { when: formatAt(request.expiresAt, t) })}
           </AppText>
         </Card>
         <Button label={request.shareUrl ? t('receive.shareLink') : t('receive.share')} icon="share-outline" onPress={() => void share()} />

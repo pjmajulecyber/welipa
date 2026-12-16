@@ -62,4 +62,26 @@ activity categories / export, provider detail pages, Kenya-first configuration.
 `GET /recipients/lookup?handle=`, `GET|POST|DELETE /beneficiaries`, `GET /me/receive`, `POST /payment-requests`,
 `POST /qr/resolve`, `GET /merchants/{id}/payment-options`, `GET /cards`, `POST /cards/enrollments`,
 `GET /cards/enrollments/{id}`, `POST /cards/{id}/default`, `DELETE /cards/{id}`, `PATCH /cards/preferences`,
-`POST /statements` (activity export). Quote/transfer bodies gain `sourceKind`, new destination types, `kind` and `direction`.
+`POST /statements` (activity export), `POST /payment-options` (which sources can pay a destination),
+`GET /wallet/payout-accounts?currency=` (where a withdrawal may go), `GET /insights/spending?from=` (successful
+payments out, totalled per currency and kind). Quote/transfer bodies gain `sourceKind`, new destination types,
+`kind` and `direction`; transfer filters gain `sourceKind` and `rail`.
+
+## 5. Status (all ten phases built, 2026-12-16)
+
+Each phase is on `claude/happy-keller-d85pp4` with tests (`npm run check`: 21 suites, 168 tests).
+
+What is demo-only and must be replaced before launch:
+
+- **Data.** Everything comes from the in-memory mock (`EXPO_PUBLIC_API_MODE=mock`). The http client implements the
+  same `ApiClient` and calls the endpoints above; none of them exist on a real backend yet.
+- **Wallet.** Needs an e-money issuer or partner bank (in Kenya, CBK authorisation). Kill switch:
+  `EXPO_PUBLIC_WALLET=off`.
+- **Cards.** The demo processor page (`welipa-demo-processor://`) is a developer screen. A real PCI DSS processor
+  must host enrolment over https; the app only ever receives a token reference, brand, last 4 and expiry.
+- **KE-QR.** The demo merchant codes use a made-up GUID (`ke.welipa.demo`). Real codes need the CBK KE-QR
+  specification and a scheme/acquirer agreement; the parser and CRC check are standard EMVCo.
+- **Demo QR codes** and the demo processor appear only when developer tools are on.
+- **T-Kash** is listed as "Coming soon": no confirmed integration.
+- **Logos** are trademarks; written permission is needed from each provider before release.
+

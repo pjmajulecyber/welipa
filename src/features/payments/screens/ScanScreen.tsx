@@ -9,7 +9,7 @@ import { AppText, Banner, Button, Card, Divider, Icon, Monogram, Screen, TextFie
 import { marketFor } from '@/config/market';
 import { demoQrCodes } from '@/dev/demoQrCodes';
 import { DEV_TOOLS_ENABLED } from '@/dev/flags';
-import { formatRelative } from '@/lib/dates';
+import { formatAt } from '@/lib/dates';
 import { errorMessage } from '@/lib/errorMessage';
 import { formatMoney } from '@/lib/money';
 import { checkQr } from '@/lib/qr';
@@ -138,7 +138,7 @@ export function ScanScreen() {
           <DetailRow label={t('scan.amount')} value={result.amount ? formatMoney(result.amount, result.currency) : t('scan.youEnter')} strong={!!result.amount} />
           {result.reference ? <DetailRow label={t('scan.reference')} value={result.reference} /> : null}
           <DetailRow label={t('scan.codeType')} value={t(`scan.format.${result.format}`)} sub={result.dynamic ? t('scan.dynamic') : t('scan.static')} />
-          {result.expiresAt ? <DetailRow label={t('scan.validUntil')} value={formatRelative(result.expiresAt, t)} /> : null}
+          {result.expiresAt ? <DetailRow label={t('scan.validUntil')} value={formatAt(result.expiresAt, t)} /> : null}
         </Card>
       ) : null}
 

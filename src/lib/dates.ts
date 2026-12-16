@@ -30,6 +30,13 @@ export function formatRelative(iso: string, t: TFunction, now: Date = new Date()
   return t('time.onDate', { date: formatDate(d, t, now), time: formatTime(d) });
 }
 
+/** An absolute moment, past or future: "today at 17:20", "16 Dec at 09:05". Use for expiries. */
+export function formatAt(iso: string, t: TFunction, now: Date = new Date()): string {
+  const d = new Date(iso);
+  const date = sameDay(d, now) ? t('time.today').toLowerCase() : formatDate(d, t, now);
+  return t('time.onDate', { date, time: formatTime(d) });
+}
+
 /** Local calendar day key, e.g. "2026-12-15". */
 export function dayKey(iso: string): string {
   const d = new Date(iso);
