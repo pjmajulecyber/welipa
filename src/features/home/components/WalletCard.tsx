@@ -1,26 +1,45 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
+import type { Wallet } from '@/api/schemas';
 import { AppText } from '@/components';
+import { formatRelative } from '@/lib/dates';
+import { formatMoney } from '@/lib/money';
 import { useTheme } from '@/theme';
 
 import { tintColours } from './AccountCard';
 import { RawIcon } from './RawIcon';
 
+const isZero = (v: string) => /^0(\.0+)?$/.test(v);
+
 /**
- * Welipa does not hold money, so there is no wallet balance to show. The card keeps the
- * design but says "Not available yet" where an amount would be; tapping explains why.
- * Rendered only when FEATURE_WALLET is on (demo mode).
+ * The Welipa Wallet, as the backend reports it. Available and pending stay separate; pending money is
+ * never shown as available. Rendered only when the backend offers a wallet.
  */
-export function WalletCard({ onPress }: { onPress: () => void }) {
+export function WalletCard({ wallet, state, hidden, onPress }: { wallet: Wallet | null | undefined; state: 'loading' | 'error' | 'ready'; hidden: boolean; onPress: () => void }) {
   const { t } = useTranslation();
   const { home, fonts } = useTheme();
   const colours = tintColours(home, 'wallet');
+  const b = wallet?.balances[0];
+  const more = (wallet?.balances.length ?? 0) - 1;
+  const fmt = (v: string, c: string) => formatMoney(v, c, { hidden });
+  const sub =
+    state === 'loading'
+      ? t('home.checkingBalances')
+      : state === 'error' || !b
+        ? t('home.walletError')
+        : wallet && wallet.status !== 'ACTIVE'
+          ? t(`wallet.status.${wallet.status}`)
+          : !isZero(b.pending)
+            ? t('home.walletPending', { amount: fmt(b.pending, b.currency) })
+            : t('home.lastUpdated', { when: formatRelative(b.asOf, t) });
+  const amount = state === 'ready' && b ? fmt(b.available, b.currency) : null;
+  const a11y = [t('home.walletName'), amount ? `${t('wallet.available')} ${hidden ? t('balance.hidden') : amount}` : null, sub, more > 0 ? t('home.walletMore', { count: more }) : null].filter(Boolean).join(', ');
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${t('home.walletName')}, ${t('home.walletSub')}, ${t('home.notAvailableYet')}`}
+      accessibilityLabel={a11y}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
@@ -46,10 +65,20 @@ export function WalletCard({ onPress }: { onPress: () => void }) {
           {t('home.walletName')}
         </AppText>
         <AppText numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 11, lineHeight: 14, color: home.meta }}>
-          {t('home.walletSub')}
+          {sub}
         </AppText>
       </View>
-      <AppText style={{ maxWidth: 76, textAlign: 'right', fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, color: home.meta }}>{t('home.notAvailableYet')}</AppText>
+      <View style={{ alignItems: 'flex-end', maxWidth: 130 }}>
+        {amount ? (
+          <>
+            <AppText style={{ fontFamily: fonts.medium, fontSize: 10.5, lineHeight: 13, color: home.meta }}>{t('wallet.available')}</AppText>
+            <AppText numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: home.amount }}>
+              {amount}
+            </AppText>
+            {more > 0 ? <AppText style={{ fontFamily: fonts.regular, fontSize: 10.5, lineHeight: 13, color: home.meta }}>{t('home.walletMore', { count: more })}</AppText> : null}
+          </>
+        ) : null}
+      </View>
       <RawIcon name="chevron-forward" size={17} color={home.chevron} />
     </Pressable>
   );

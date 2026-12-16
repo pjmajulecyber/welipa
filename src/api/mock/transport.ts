@@ -32,23 +32,26 @@ import type { Transport, TransportRequest, TransportResponse } from '../transpor
 import { loadDb, type MockDb, type MockTransfer, scheduleSave } from './db';
 import { HttpError, nanoid, ok, parse } from './http';
 import { advance, anchor, scriptFor } from './engine';
-import { buildQuote, findMerchant, findUser, maskedPhoneOf, merchantSummary, paymentOptions, payoutAccounts, publicBeneficiary, sourceOptions, rememberRecipient, resolveDestination, sourceProviderOf, walletLimits } from './payments';
+import {
+  buildQuote,
+  findMerchant,
+  findUser,
+  maskedPhoneOf,
+  merchantSummary,
+  paymentOptions,
+  payoutAccounts,
+  publicBeneficiary,
+  sourceOptions,
+  rememberRecipient,
+  resolveDestination,
+  sourceProviderOf,
+  walletLimits,
+} from './payments';
 import { buildSeed, emptyWallet } from './seed';
 import { describeTransfer, publicWallet, syncLedger, walletIdFor } from './wallet';
 import { parseEmvQr } from '@/lib/qr/emv';
 import { parseWelipaQr, personQr } from '@/lib/qr/welipa';
-import {
-  CONNECTION_METHODS,
-  DEMO_QR_GUID,
-  MERCHANTS,
-  WELIPA_USERS,
-  destinationExists,
-  MOCK_OTP,
-  PROVIDER_CAPABILITIES,
-  providerCapabilities,
-  PROVIDERS,
-  seedAccountTransactions,
-} from './fixtures';
+import { CONNECTION_METHODS, DEMO_QR_GUID, MERCHANTS, WELIPA_USERS, destinationExists, MOCK_OTP, PROVIDER_CAPABILITIES, providerCapabilities, PROVIDERS, seedAccountTransactions } from './fixtures';
 
 /**
  * In-memory backend that speaks the same JSON as the real API. Selected with
@@ -143,10 +146,19 @@ function findAccount(db: MockDb, id: string): Account {
  */
 const NOTIFY: Record<string, { en: [string, string]; sw: [string, string] }> = {
   SUCCESSFUL: { en: ['Transfer completed', '{amount} reached {to}.'], sw: ['Muamala umekamilika', '{amount} zimefika {to}.'] },
-  REJECTED: { en: ['Transfer not completed', '{amount} to {to} did not go through. No money left your account.'], sw: ['Muamala haukukamilika', '{amount} kwenda {to} hazikutumwa. Hakuna pesa iliyotoka kwenye akaunti yako.'] },
-  FAILED: { en: ['Transfer not completed', '{amount} to {to} did not go through. No money left your account.'], sw: ['Muamala haukukamilika', '{amount} kwenda {to} hazikutumwa. Hakuna pesa iliyotoka kwenye akaunti yako.'] },
-  EXPIRED: { en: ['Transfer expired', '{amount} to {to} was not approved in time. No money left your account.'], sw: ['Muamala umeisha muda', '{amount} kwenda {to} haikuidhinishwa kwa wakati. Hakuna pesa iliyotoka kwenye akaunti yako.'] },
-  UNKNOWN: { en: ['Checking a transfer', 'We are still confirming {amount} to {to}. Please don\'t send it again.'], sw: ['Tunaangalia muamala', 'Bado tunathibitisha {amount} kwenda {to}. Tafadhali usitume tena.'] },
+  REJECTED: {
+    en: ['Transfer not completed', '{amount} to {to} did not go through. No money left your account.'],
+    sw: ['Muamala haukukamilika', '{amount} kwenda {to} hazikutumwa. Hakuna pesa iliyotoka kwenye akaunti yako.'],
+  },
+  FAILED: {
+    en: ['Transfer not completed', '{amount} to {to} did not go through. No money left your account.'],
+    sw: ['Muamala haukukamilika', '{amount} kwenda {to} hazikutumwa. Hakuna pesa iliyotoka kwenye akaunti yako.'],
+  },
+  EXPIRED: {
+    en: ['Transfer expired', '{amount} to {to} was not approved in time. No money left your account.'],
+    sw: ['Muamala umeisha muda', '{amount} kwenda {to} haikuidhinishwa kwa wakati. Hakuna pesa iliyotoka kwenye akaunti yako.'],
+  },
+  UNKNOWN: { en: ['Checking a transfer', "We are still confirming {amount} to {to}. Please don't send it again."], sw: ['Tunaangalia muamala', 'Bado tunathibitisha {amount} kwenda {to}. Tafadhali usitume tena.'] },
   REVERSED: { en: ['Transfer reversed', '{amount} was returned to your account.'], sw: ['Muamala umerudishwa', '{amount} zimerudishwa kwenye akaunti yako.'] },
 };
 
@@ -189,67 +201,89 @@ function findTransfer(db: MockDb, id: string, now: number): MockTransfer {
 
 // ---------- Auth ----------
 
-route('POST', '/auth/register', ({ db, req, now }) => {
-  const body = parse(RegisterRequestSchema, req.body);
-  return ok(challenge(db, body.phone, 'register', now));
-}, false);
+route(
+  'POST',
+  '/auth/register',
+  ({ db, req, now }) => {
+    const body = parse(RegisterRequestSchema, req.body);
+    return ok(challenge(db, body.phone, 'register', now));
+  },
+  false,
+);
 
-route('POST', '/auth/login', ({ db, req, now }) => {
-  const body = parse(LoginRequestSchema, req.body);
-  if (!db.user || db.user.phone !== body.phone) throw new HttpError(404, 'NOT_FOUND', 'No account for this number');
-  return ok(challenge(db, body.phone, 'login', now));
-}, false);
+route(
+  'POST',
+  '/auth/login',
+  ({ db, req, now }) => {
+    const body = parse(LoginRequestSchema, req.body);
+    if (!db.user || db.user.phone !== body.phone) throw new HttpError(404, 'NOT_FOUND', 'No account for this number');
+    return ok(challenge(db, body.phone, 'login', now));
+  },
+  false,
+);
 
-route('POST', '/auth/recovery', ({ db, req, now }) => {
-  const body = parse(RecoveryRequestSchema, req.body);
-  return ok(challenge(db, body.phone, 'recovery', now));
-}, false);
+route(
+  'POST',
+  '/auth/recovery',
+  ({ db, req, now }) => {
+    const body = parse(RecoveryRequestSchema, req.body);
+    return ok(challenge(db, body.phone, 'recovery', now));
+  },
+  false,
+);
 
-route('POST', '/auth/verify-phone', ({ db, req, now }) => {
-  const body = parse(VerifyPhoneRequestSchema, req.body);
-  const ch = db.challenges[body.challengeId];
-  if (!ch || Date.parse(ch.expiresAt) < now) throw new HttpError(410, 'INVALID_OTP', 'Code expired');
-  if (body.code !== MOCK_OTP) throw new HttpError(400, 'INVALID_OTP', 'Wrong code');
-  delete db.challenges[body.challengeId];
-  let isNewUser = false;
-  if (!db.user || db.user.phone !== ch.phone) {
-    isNewUser = true;
-    db.user = {
-      id: `user-${nanoid()}`,
-      phone: ch.phone,
-      firstName: null,
-      lastName: null,
-      email: null,
-      language: 'en',
-      country: ch.phone.startsWith('+254') ? 'KE' : ch.phone.startsWith('+256') ? 'UG' : 'TZ',
-      kycStatus: 'NOT_STARTED',
-      createdAt: new Date(now).toISOString(),
-    };
-    // The mock serves one customer at a time: a new number starts with empty data.
-    const fresh = buildSeed('empty', now, db.scenario);
-    Object.assign(db, { kyc: fresh.kyc, accounts: [], balances: {}, accountTransactions: {}, transfers: [], idempotency: {}, quotes: {}, disputes: [], notifications: [], devices: [], sessions: [] });
-    // A new customer's wallet exists but can't be used until identity is verified.
-    const market = db.user.country === 'KE' ? 'KE' : 'TZ';
-    Object.assign(db, { market, welipaId: null, wallet: emptyWallet(market), walletEntries: [], beneficiaries: [], paymentRequests: [], qrs: {}, cards: [], cardEnrollments: [] });
-  }
-  const sessionId = nanoid();
-  db.sessions.push(sessionId);
-  db.devices = [
-    { id: sessionId, name: 'This phone', platform: 'android', lastActiveAt: new Date(now).toISOString(), current: true },
-    ...db.devices.filter((d) => !d.current),
-  ];
-  if (!db.devices.some((d) => !d.current)) {
-    db.devices.push({ id: 'dev-old', name: 'Tecno Spark 10', platform: 'android', lastActiveAt: new Date(now - 9 * 86_400_000).toISOString(), current: false });
-  }
-  return ok({ tokens: issueTokens(sessionId, now), isNewUser });
-}, false);
+route(
+  'POST',
+  '/auth/verify-phone',
+  ({ db, req, now }) => {
+    const body = parse(VerifyPhoneRequestSchema, req.body);
+    const ch = db.challenges[body.challengeId];
+    if (!ch || Date.parse(ch.expiresAt) < now) throw new HttpError(410, 'INVALID_OTP', 'Code expired');
+    if (body.code !== MOCK_OTP) throw new HttpError(400, 'INVALID_OTP', 'Wrong code');
+    delete db.challenges[body.challengeId];
+    let isNewUser = false;
+    if (!db.user || db.user.phone !== ch.phone) {
+      isNewUser = true;
+      db.user = {
+        id: `user-${nanoid()}`,
+        phone: ch.phone,
+        firstName: null,
+        lastName: null,
+        email: null,
+        language: 'en',
+        country: ch.phone.startsWith('+254') ? 'KE' : ch.phone.startsWith('+256') ? 'UG' : 'TZ',
+        kycStatus: 'NOT_STARTED',
+        createdAt: new Date(now).toISOString(),
+      };
+      // The mock serves one customer at a time: a new number starts with empty data.
+      const fresh = buildSeed('empty', now, db.scenario);
+      Object.assign(db, { kyc: fresh.kyc, accounts: [], balances: {}, accountTransactions: {}, transfers: [], idempotency: {}, quotes: {}, disputes: [], notifications: [], devices: [], sessions: [] });
+      // A new customer's wallet exists but can't be used until identity is verified.
+      const market = db.user.country === 'KE' ? 'KE' : 'TZ';
+      Object.assign(db, { market, welipaId: null, wallet: emptyWallet(market), walletEntries: [], beneficiaries: [], paymentRequests: [], qrs: {}, cards: [], cardEnrollments: [] });
+    }
+    const sessionId = nanoid();
+    db.sessions.push(sessionId);
+    db.devices = [{ id: sessionId, name: 'This phone', platform: 'android', lastActiveAt: new Date(now).toISOString(), current: true }, ...db.devices.filter((d) => !d.current)];
+    if (!db.devices.some((d) => !d.current)) {
+      db.devices.push({ id: 'dev-old', name: 'Tecno Spark 10', platform: 'android', lastActiveAt: new Date(now - 9 * 86_400_000).toISOString(), current: false });
+    }
+    return ok({ tokens: issueTokens(sessionId, now), isNewUser });
+  },
+  false,
+);
 
-route('POST', '/auth/refresh', ({ db, req, now }) => {
-  const rt = (req.body as { refreshToken?: string } | undefined)?.refreshToken ?? '';
-  const sessionId = rt.split('.')[1] ?? '';
-  if (db.scenario === 'session_expired' || !db.sessions.includes(sessionId)) throw new HttpError(401, 'SESSION_EXPIRED');
-  return ok(issueTokens(sessionId, now));
-}, false);
+route(
+  'POST',
+  '/auth/refresh',
+  ({ db, req, now }) => {
+    const rt = (req.body as { refreshToken?: string } | undefined)?.refreshToken ?? '';
+    const sessionId = rt.split('.')[1] ?? '';
+    if (db.scenario === 'session_expired' || !db.sessions.includes(sessionId)) throw new HttpError(401, 'SESSION_EXPIRED');
+    return ok(issueTokens(sessionId, now));
+  },
+  false,
+);
 
 route('POST', '/auth/logout', ({ db, req }) => {
   const sid = sessionFrom(req);
@@ -325,9 +359,7 @@ route('POST', '/kyc/documents', ({ db, req, now }) => {
 
 // ---------- Providers ----------
 
-route('GET', '/providers', ({ db }) =>
-  ok(PROVIDERS.map((p) => ({ ...p, available: !(db.scenario === 'provider_unavailable' && p.id === 'mpesa-tz') }))),
-);
+route('GET', '/providers', ({ db }) => ok(PROVIDERS.map((p) => ({ ...p, available: !(db.scenario === 'provider_unavailable' && p.id === 'mpesa-tz') }))));
 route('GET', '/providers/{id}/capabilities', ({ params }) => {
   if (!PROVIDERS.some((p) => p.id === params[0])) throw new HttpError(404, 'NOT_FOUND');
   return ok(providerCapabilities(params[0] as string));
@@ -578,9 +610,7 @@ route('GET', '/transfers', ({ db, req, now }) => {
   if (q.to) items = items.filter((t) => t.createdAt <= String(q.to));
   if (q.q) {
     const needle = String(q.q).toLowerCase();
-    items = items.filter((t) =>
-      [t.reference, t.providerReference ?? '', t.destination.name ?? '', t.sender?.name ?? '', t.amount, t.note ?? ''].some((s) => s.toLowerCase().includes(needle)),
-    );
+    items = items.filter((t) => [t.reference, t.providerReference ?? '', t.destination.name ?? '', t.sender?.name ?? '', t.amount, t.note ?? ''].some((s) => s.toLowerCase().includes(needle)));
   }
   items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const limit = Number(q.limit ?? 50);
@@ -640,7 +670,6 @@ function sessionFrom(req: TransportRequest): string | null {
   return m ? (m[1] ?? null) : null;
 }
 
-
 // ---------- Wallet ----------
 
 function requireWallet(db: MockDb) {
@@ -677,8 +706,7 @@ route('POST', '/wallet/statements', ({ db, req, now }) => {
   const acc = w.accounts.find((a) => a.currency === body.currency);
   if (!acc) throw new HttpError(404, 'NOT_FOUND');
   const posted = db.walletEntries.filter((e) => e.walletId === acc.walletId && e.status === 'POSTED');
-  const sumUntil = (iso: string) =>
-    posted.filter((e) => e.createdAt < iso).reduce((s, e) => (e.direction === 'IN' ? s.plus(e.amount) : s.minus(e.amount)), new Decimal(acc.opening));
+  const sumUntil = (iso: string) => posted.filter((e) => e.createdAt < iso).reduce((s, e) => (e.direction === 'IN' ? s.plus(e.amount) : s.minus(e.amount)), new Decimal(acc.opening));
   const entries = posted.filter((e) => e.createdAt >= body.from && e.createdAt <= body.to).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const opening = sumUntil(body.from);
   const closing = entries.reduce((s, e) => (e.direction === 'IN' ? s.plus(e.amount) : s.minus(e.amount)), opening);
@@ -706,7 +734,12 @@ route('GET', '/recipients/lookup', ({ db, req }) => {
 });
 
 route('GET', '/beneficiaries', ({ db }) =>
-  ok(db.beneficiaries.slice().sort((a, b) => Number(b.saved) - Number(a.saved) || b.timesUsed - a.timesUsed).map(publicBeneficiary)),
+  ok(
+    db.beneficiaries
+      .slice()
+      .sort((a, b) => Number(b.saved) - Number(a.saved) || b.timesUsed - a.timesUsed)
+      .map(publicBeneficiary),
+  ),
 );
 
 route('POST', '/beneficiaries', ({ db, req, now }) => {
@@ -818,6 +851,34 @@ route('GET', '/merchants/{id}/payment-options', ({ db, params, req, now }) => {
   const currency = String(req.query?.currency ?? m.currency);
   if (!/^\d+(\.\d+)?$/.test(amount)) throw new HttpError(422, 'VALIDATION');
   return ok({ merchantId: m.id, currency, options: paymentOptions(db, m, amount, currency, now) });
+});
+
+route('GET', '/insights/spending', ({ db, req, now }) => {
+  db.transfers.forEach((t) => advanceAndNotify(db, t, now));
+  const from = String(req.query?.from ?? new Date(now - 30 * 86_400_000).toISOString());
+  const kinds = ['TRANSFER', 'MERCHANT_PAYMENT', 'WALLET_TOP_UP', 'WALLET_WITHDRAWAL'] as const;
+  const out = new Map<string, { total: Decimal; count: number; byKind: Map<string, { total: Decimal; count: number }> }>();
+  for (const t of db.transfers) {
+    if (t.direction !== 'OUT' || t.status !== 'SUCCESSFUL' || t.createdAt < from) continue;
+    const c = out.get(t.currency) ?? { total: new Decimal(0), count: 0, byKind: new Map() };
+    c.total = c.total.plus(t.total);
+    c.count += 1;
+    const k = c.byKind.get(t.kind) ?? { total: new Decimal(0), count: 0 };
+    k.total = k.total.plus(t.total);
+    k.count += 1;
+    c.byKind.set(t.kind, k);
+    out.set(t.currency, c);
+  }
+  return ok({
+    from,
+    to: new Date(now).toISOString(),
+    currencies: Array.from(out, ([currency, c]) => ({
+      currency,
+      total: c.total.toFixed(),
+      count: c.count,
+      byKind: kinds.filter((k) => c.byKind.has(k)).map((k) => ({ kind: k, total: (c.byKind.get(k) as { total: Decimal }).total.toFixed(), count: (c.byKind.get(k) as { count: number }).count })),
+    })),
+  });
 });
 
 route('POST', '/payment-options', ({ db, req }) => {

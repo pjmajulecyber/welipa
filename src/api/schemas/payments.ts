@@ -123,6 +123,26 @@ export type PayoutAccounts = z.infer<typeof PayoutAccountsSchema>;
 export const MerchantDetailsSchema = MerchantSummarySchema.extend({ city: z.string().nullable(), country: z.string(), currency: CurrencySchema });
 export type MerchantDetails = z.infer<typeof MerchantDetailsSchema>;
 
+// ---------- Spending summary ----------
+
+/**
+ * Money that left the customer in a period, totalled by the backend from SUCCESSFUL payments only.
+ * One entry per currency: currencies are never added together.
+ */
+export const SpendingSummarySchema = z.object({
+  from: IsoDateSchema,
+  to: IsoDateSchema,
+  currencies: z.array(
+    z.object({
+      currency: CurrencySchema,
+      total: AmountSchema,
+      count: z.number().int(),
+      byKind: z.array(z.object({ kind: z.enum(['TRANSFER', 'MERCHANT_PAYMENT', 'WALLET_TOP_UP', 'WALLET_WITHDRAWAL']), total: AmountSchema, count: z.number().int() })),
+    }),
+  ),
+});
+export type SpendingSummary = z.infer<typeof SpendingSummarySchema>;
+
 // ---------- Cards ----------
 
 /**

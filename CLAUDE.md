@@ -2,7 +2,8 @@
 
 Expo + React Native + TypeScript (strict). One app for Android and iOS that shows a
 customer's existing mobile money and bank accounts and coordinates transfers through
-those providers. **Welipa never holds customer money.** No backend lives here.
+those providers. **Welipa never holds customer money.** The optional Welipa Wallet is e-money held by a
+licensed issuer and reported by the backend; the app never computes balances. No backend lives here.
 
 ## Commands
 

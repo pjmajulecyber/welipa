@@ -4,31 +4,42 @@ import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { Account } from '@/api/schemas';
-import { AppText, Banner, Button, Card, ErrorState, LoadingRows, OfflineBanner } from '@/components';
+import type { Account, Beneficiary } from '@/api/schemas';
+import { AppText, Banner, Button, Card, Divider, ErrorState, LoadingRows, OfflineBanner } from '@/components';
 import { FEATURE_WALLET } from '@/lib/features';
 import { usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 
 import { useAccounts, useBalances, useProviderCapabilities, useProviders } from '../accounts/hooks';
 import { useMe, useNotifications } from '../profile/hooks';
+import { useBeneficiaries } from '../payments/hooks';
+import { sourceName, useSourceLookup } from '../payments/sources';
+import { TransferRow } from '../transfers/components/TransferRow';
+import { useTransferDraft } from '../transfers/draft';
 import { useTransfers } from '../transfers/hooks';
+import { useWallet } from '../wallet/hooks';
 import { presentStatus } from '../transfers/status';
 import { AccountCard } from './components/AccountCard';
 import { AttentionCard } from './components/AttentionCard';
 import { BalanceCard, type BalanceCardState } from './components/BalanceCard';
 import { FirstRun } from './components/FirstRun';
+import { FrequentRecipients } from './components/FrequentRecipients';
 import { HeaderBackground } from './components/HeaderBackground';
 import { HomeHeader } from './components/HomeHeader';
 import { HomeSheet } from './components/HomeSheet';
 import { QuickActions, type QuickAction } from './components/QuickActions';
 import { RawIcon } from './components/RawIcon';
+import { SpendingSummaryCard } from './components/SpendingSummaryCard';
 import { WalletCard } from './components/WalletCard';
+import { useSpendingSummary } from './hooks';
 
 /** The reference screen has a 47 dp status bar. The web preview has none, so it reserves the same space. */
 const WEB_PREVIEW_STATUS_BAR = 47;
 
-type SheetKind = 'more' | 'wallet' | 'receive' | 'scan' | null;
+type SheetKind = 'more' | 'wallet' | null;
+
+/** Most-used first, then most recent. */
+const byUse = (a: Beneficiary, b: Beneficiary) => b.timesUsed - a.timesUsed || (b.lastUsedAt ?? '').localeCompare(a.lastUsedAt ?? '');
 
 export function HomeScreen() {
   const { t } = useTranslation();
@@ -50,6 +61,10 @@ export function HomeScreen() {
   const accounts = accountsQ.data;
   const caps = useProviderCapabilities((accounts ?? []).map((a) => a.providerId));
   const balances = useBalances(accounts);
+  const wallet = useWallet();
+  const beneficiaries = useBeneficiaries();
+  const spending = useSpendingSummary();
+  const lookup = useSourceLookup();
   const [refreshing, setRefreshing] = useState(false);
 
   const accountMap = useMemo(() => new Map<string, Account>((accounts ?? []).map((a) => [a.id, a])), [accounts]);
@@ -62,36 +77,40 @@ export function HomeScreen() {
   const onRefresh = async () => {
     setRefreshing(true);
     try {
-      await Promise.allSettled([balances.refreshAll(), transfersQ.refetch(), me.refetch(), notifications.refetch()]);
+      await Promise.allSettled([balances.refreshAll(), transfersQ.refetch(), me.refetch(), notifications.refetch(), wallet.refetch(), spending.refetch(), beneficiaries.refetch()]);
     } finally {
       setRefreshing(false);
     }
   };
 
   const goConnect = () => router.push('/accounts/connect');
-  const goSend = () => router.push('/transfer');
+  const goSend = () => {
+    useTransferDraft.getState().reset();
+    router.push('/transfer');
+  };
+  // The wallet is offered only when the backend reports one (null = no wallet for this customer).
+  const hasWallet = FEATURE_WALLET && !!wallet.data;
+  const goAdd = () => (hasWallet ? router.push('/wallet/add') : setSheet('wallet'));
+  const recent = (transfersQ.data?.items ?? []).slice(0, 3);
+  const frequent = [...(beneficiaries.data ?? [])].sort(byUse).slice(0, 6);
   const first = me.data?.firstName ?? null;
   const last = me.data?.lastName ?? null;
   const fullName = [first, last].filter(Boolean).join(' ') || null;
-  const initials = [first, last].map((n) => n?.trim().charAt(0) ?? '').join('').toUpperCase() || null;
+  const initials =
+    [first, last]
+      .map((n) => n?.trim().charAt(0) ?? '')
+      .join('')
+      .toUpperCase() || null;
   const isFirstRun = accountsQ.isSuccess && (accounts?.length ?? 0) === 0;
 
-  const cardState: BalanceCardState = accountsQ.isPending
-    ? 'loading'
-    : accountsQ.isError
-      ? 'error'
-      : isFirstRun
-        ? 'noAccounts'
-        : balances.totals.length > 0
-          ? 'ready'
-          : balancesLoading
-            ? 'loading'
-            : 'error';
+  const cardState: BalanceCardState = accountsQ.isPending ? 'loading' : accountsQ.isError ? 'error' : isFirstRun ? 'noAccounts' : balances.totals.length > 0 ? 'ready' : balancesLoading ? 'loading' : 'error';
 
   const onQuick = (a: QuickAction) => {
     if (a === 'send') goSend();
-    else if (a === 'activity') router.push('/activity');
-    else setSheet(a);
+    else if (a === 'receive') router.push('/receive');
+    else if (a === 'scan') router.push('/scan');
+    else if (a === 'merchant') router.push('/pay');
+    else goAdd();
   };
 
   const sheetProps =
@@ -99,25 +118,47 @@ export function HomeScreen() {
       ? {
           title: t('home.moreTitle'),
           items: [
-            { key: 'connect', label: t('home.moreConnect'), icon: 'link-outline' as const, onPress: () => {
-              setSheet(null);
-              goConnect();
-            } },
-            { key: 'receive', label: t('home.receiveMoney'), icon: 'download-outline' as const, onPress: () => setSheet('receive') },
-            { key: 'scan', label: t('home.scanPay'), icon: 'qr-code-outline' as const, onPress: () => setSheet('scan') },
-            { key: 'help', label: t('home.moreHelp'), icon: 'help-circle-outline' as const, onPress: () => {
-              setSheet(null);
-              router.push('/profile/help');
-            } },
+            {
+              key: 'connect',
+              label: t('home.moreConnect'),
+              icon: 'link-outline' as const,
+              onPress: () => {
+                setSheet(null);
+                goConnect();
+              },
+            },
+            {
+              key: 'receive',
+              label: t('home.receiveMoney'),
+              icon: 'download-outline' as const,
+              onPress: () => {
+                setSheet(null);
+                router.push('/receive');
+              },
+            },
+            {
+              key: 'scan',
+              label: t('home.scanPay'),
+              icon: 'qr-code-outline' as const,
+              onPress: () => {
+                setSheet(null);
+                router.push('/scan');
+              },
+            },
+            {
+              key: 'help',
+              label: t('home.moreHelp'),
+              icon: 'help-circle-outline' as const,
+              onPress: () => {
+                setSheet(null);
+                router.push('/profile/help');
+              },
+            },
           ],
         }
       : sheet === 'wallet'
         ? { title: t('home.walletTitle'), body: t('home.walletBody') }
-        : sheet === 'receive'
-          ? { title: `${t('home.receiveMoney')}: ${t('home.comingSoon')}`, body: t('home.receiveBody') }
-          : sheet === 'scan'
-            ? { title: `${t('home.scanPay')}: ${t('home.comingSoon')}`, body: t('home.scanBody') }
-            : { title: '' };
+        : { title: '' };
 
   const heading = { fontFamily: fonts.bold, fontSize: 15.5, lineHeight: 20, color: home.heading };
 
@@ -140,7 +181,7 @@ export function HomeScreen() {
           hidden={hide}
           onToggleHide={toggleHide}
           onSend={goSend}
-          onAdd={FEATURE_WALLET ? () => setSheet('wallet') : undefined}
+          onAdd={hasWallet ? goAdd : undefined}
           onMore={() => setSheet('more')}
         />
 
@@ -197,19 +238,20 @@ export function HomeScreen() {
                 <ErrorState body={t('home.accountsError')} onRetry={() => void accountsQ.refetch()} />
               ) : (
                 balances.states.map((s) => (
-                  <AccountCard
-                    key={s.account.id}
-                    state={s}
-                    provider={providers.byId.get(s.account.providerId)}
-                    providerCaps={caps.get(s.account.providerId)}
-                    onPress={() => router.push(`/accounts/${s.account.id}`)}
-                  />
+                  <AccountCard key={s.account.id} state={s} provider={providers.byId.get(s.account.providerId)} providerCaps={caps.get(s.account.providerId)} onPress={() => router.push(`/accounts/${s.account.id}`)} />
                 ))
               )}
             </>
           )}
 
-          {FEATURE_WALLET ? <WalletCard onPress={() => setSheet('wallet')} /> : null}
+          {FEATURE_WALLET && (wallet.isPending || wallet.isError || wallet.data) ? (
+            <WalletCard
+              wallet={wallet.data}
+              state={wallet.isPending ? 'loading' : wallet.isError ? 'error' : 'ready'}
+              hidden={hide}
+              onPress={wallet.isError ? () => void wallet.refetch() : () => router.push('/wallet')}
+            />
+          ) : null}
 
           {!isFirstRun ? (
             <Pressable
@@ -239,7 +281,72 @@ export function HomeScreen() {
           <AppText accessibilityRole="header" style={[heading, { marginTop: 16, marginBottom: 9 }]}>
             {t('home.quickActions')}
           </AppText>
-          <QuickActions onPress={onQuick} />
+          <QuickActions onPress={onQuick} hide={hasWallet ? [] : ['add']} />
+
+          {frequent.length > 0 ? (
+            <>
+              <AppText accessibilityRole="header" style={[heading, { marginTop: 16, marginBottom: 9 }]}>
+                {t('home.frequent')}
+              </AppText>
+              <FrequentRecipients
+                items={frequent}
+                onPick={(b) => {
+                  useTransferDraft.getState().presetDestination({ type: 'BENEFICIARY', beneficiaryId: b.id });
+                  router.push('/transfer');
+                }}
+              />
+            </>
+          ) : null}
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, marginBottom: 9 }}>
+            <AppText accessibilityRole="header" style={heading}>
+              {t('home.recent')}
+            </AppText>
+            {recent.length > 0 ? (
+              <Pressable
+                onPress={() => router.push('/activity')}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.seeAll')}
+                hitSlop={{ top: 14, bottom: 14, left: 8 }}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 5, opacity: pressed ? 0.7 : 1 })}>
+                <AppText style={{ fontFamily: fonts.semibold, fontSize: 13.5, lineHeight: 18, color: home.link }}>{t('common.seeAll')}</AppText>
+                <RawIcon name="arrow-forward" size={17} color={home.link} />
+              </Pressable>
+            ) : null}
+          </View>
+          {transfersQ.isPending ? (
+            <Card padded={false}>
+              <LoadingRows rows={3} />
+            </Card>
+          ) : transfersQ.isError ? (
+            <ErrorState body={t('home.recentError')} onRetry={() => void transfersQ.refetch()} />
+          ) : recent.length === 0 ? (
+            <Card>
+              <AppText color="muted">{t('home.recentEmpty')}</AppText>
+            </Card>
+          ) : (
+            <Card padded={false}>
+              {recent.map((tr, i) => (
+                <View key={tr.id}>
+                  {i > 0 ? <Divider /> : null}
+                  <TransferRow transfer={tr} accounts={lookup.accounts} providers={lookup.providers} method={tr.direction === 'IN' ? '' : sourceName(tr, lookup)} onPress={() => router.push(`/activity/${tr.id}`)} />
+                </View>
+              ))}
+            </Card>
+          )}
+
+          <AppText accessibilityRole="header" style={[heading, { marginTop: 16, marginBottom: 9 }]}>
+            {t('home.spending')}
+          </AppText>
+          {spending.isPending ? (
+            <Card padded={false}>
+              <LoadingRows rows={2} />
+            </Card>
+          ) : spending.isError ? (
+            <ErrorState body={t('home.spendingError')} onRetry={() => void spending.refetch()} />
+          ) : (
+            <SpendingSummaryCard summary={spending.data} hidden={hide} />
+          )}
         </View>
       </ScrollView>
 

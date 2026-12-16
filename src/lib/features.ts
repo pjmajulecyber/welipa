@@ -1,8 +1,7 @@
-import { IS_MOCK } from '@/api/config';
-
 /**
- * Welipa does not hold customer money. A Welipa wallet is a future, licensed feature, so the
- * wallet card and "Add Money" exist only to show the design in demo (mock) mode, and even
- * there they only explain that the wallet isn't available. Off in http mode.
+ * Welipa itself never holds customer money. The Welipa Wallet is e-money held by a licensed
+ * issuer (shown as "Held by {issuer}"), and its balances, limits and status come only from the
+ * backend. The app shows the wallet only when the backend returns one for this customer, so this
+ * flag is a kill switch: set EXPO_PUBLIC_WALLET=off to hide every wallet entry point.
  */
-export const FEATURE_WALLET = IS_MOCK;
+export const FEATURE_WALLET = process.env.EXPO_PUBLIC_WALLET !== 'off';

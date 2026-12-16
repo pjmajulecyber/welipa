@@ -12,6 +12,7 @@ import type {
   MerchantDetails,
   PaymentOptions,
   PayoutAccounts,
+  SpendingSummary,
   SourceOptions,
   PaymentRequest,
   PaymentRequestInput,
@@ -144,6 +145,9 @@ export interface ApiClient {
   getSourceOptions(destination: Destination): Promise<SourceOptions>;
   /** Own accounts the wallet can withdraw to in this currency. */
   getWalletPayoutAccounts(currency: string): Promise<PayoutAccounts>;
+
+  /** Successful outgoing payments since `from`, totalled per currency by the backend. */
+  getSpendingSummary(from: string): Promise<SpendingSummary>;
 
   // Cards (needs backend contract + card processor). The app never handles card numbers or CVV.
   listCards(): Promise<Card[]>;

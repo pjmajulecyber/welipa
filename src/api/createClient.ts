@@ -17,6 +17,7 @@ import {
   PaymentOptionsSchema,
   PayoutAccountsSchema,
   SourceOptionsSchema,
+  SpendingSummarySchema,
   PaymentRequestSchema,
   ReceiveDetailsSchema,
   ResolvedQrSchema,
@@ -115,7 +116,10 @@ export function createApiClient({ transport, tokens, onSessionExpired }: ClientO
 
     const parsed = schema.safeParse(res.body);
     if (!parsed.success) {
-      logger.error(`Response failed validation: ${req.method} ${req.path.replace(/\/[\w-]{8,}/g, '/:id')}`, parsed.error.issues.map((i) => i.path.join('.')));
+      logger.error(
+        `Response failed validation: ${req.method} ${req.path.replace(/\/[\w-]{8,}/g, '/:id')}`,
+        parsed.error.issues.map((i) => i.path.join('.')),
+      );
       throw new ApiError('SERVER_ERROR', res.status, 'Invalid response from server');
     }
     return parsed.data;
@@ -154,17 +158,14 @@ export function createApiClient({ transport, tokens, onSessionExpired }: ClientO
     verifyAccount: (id, body) => send(AccountSchema, { method: 'POST', path: `/accounts/${enc(id)}/verify`, body }),
     listAccounts: () => send(z.array(AccountSchema), { method: 'GET', path: '/accounts' }),
     getAccount: (id) => send(AccountSchema, { method: 'GET', path: `/accounts/${enc(id)}` }),
-    getBalance: (id, opts) =>
-      send(BalanceSchema, { method: 'GET', path: `/accounts/${enc(id)}/balance`, query: opts?.refresh ? { refresh: true } : undefined }),
-    listAccountTransactions: (id, cursor) =>
-      send(paginated(AccountTransactionSchema), { method: 'GET', path: `/accounts/${enc(id)}/transactions`, query: { cursor } }),
+    getBalance: (id, opts) => send(BalanceSchema, { method: 'GET', path: `/accounts/${enc(id)}/balance`, query: opts?.refresh ? { refresh: true } : undefined }),
+    listAccountTransactions: (id, cursor) => send(paginated(AccountTransactionSchema), { method: 'GET', path: `/accounts/${enc(id)}/transactions`, query: { cursor } }),
     disconnectAccount: async (id) => {
       await send(Empty, { method: 'DELETE', path: `/accounts/${enc(id)}` });
     },
 
     createQuote: (body) => send(QuoteSchema, { method: 'POST', path: '/transfers/quote', body }),
-    createTransfer: (body, idempotencyKey) =>
-      send(TransferSchema, { method: 'POST', path: '/transfers', body, headers: { 'Idempotency-Key': idempotencyKey } }),
+    createTransfer: (body, idempotencyKey) => send(TransferSchema, { method: 'POST', path: '/transfers', body, headers: { 'Idempotency-Key': idempotencyKey } }),
     listTransfers: (filter) => send(paginated(TransferSchema), { method: 'GET', path: '/transfers', query: filter }),
     getTransfer: (id) => send(TransferSchema, { method: 'GET', path: `/transfers/${enc(id)}` }),
     authorizeTransfer: (id) => send(TransferSchema, { method: 'POST', path: `/transfers/${enc(id)}/authorize` }),
@@ -194,11 +195,12 @@ export function createApiClient({ transport, tokens, onSessionExpired }: ClientO
 
     resolveQr: (payload) => send(ResolvedQrSchema, { method: 'POST', path: '/qr/resolve', body: { payload } }),
     findMerchantByTill: (till) => send(MerchantDetailsSchema, { method: 'GET', path: '/merchants/lookup', query: { till } }),
-    getPaymentOptions: (merchantId, amount, currency) =>
-      send(PaymentOptionsSchema, { method: 'GET', path: `/merchants/${enc(merchantId)}/payment-options`, query: { amount, currency } }),
+    getPaymentOptions: (merchantId, amount, currency) => send(PaymentOptionsSchema, { method: 'GET', path: `/merchants/${enc(merchantId)}/payment-options`, query: { amount, currency } }),
 
     getSourceOptions: (destination) => send(SourceOptionsSchema, { method: 'POST', path: '/payment-options', body: { destination } }),
     getWalletPayoutAccounts: (currency) => send(PayoutAccountsSchema, { method: 'GET', path: '/wallet/payout-accounts', query: { currency } }),
+
+    getSpendingSummary: (from) => send(SpendingSummarySchema, { method: 'GET', path: '/insights/spending', query: { from } }),
 
     listCards: () => send(z.array(CardSchema), { method: 'GET', path: '/cards' }),
     startCardEnrollment: () => send(CardEnrollmentSchema, { method: 'POST', path: '/cards/enrollments' }),

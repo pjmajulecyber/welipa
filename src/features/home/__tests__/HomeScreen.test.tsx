@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 
 import i18n from '@/i18n';
 import { makeTestClient } from '@/test/mockApi';
@@ -35,7 +35,8 @@ describe('HomeScreen', () => {
     expect(screen.getAllByText('USD 820.50')).toHaveLength(2); // summary + account row
     expect(screen.getByText("Airtel Money doesn't share balances with apps")).toBeOnTheScreen();
     expect(screen.getByText('Confirm this account is yours to see its balance')).toBeOnTheScreen();
-    expect(screen.queryByText('TZS 0')).toBeNull();
+    // No account shows a made-up zero. The one "TZS 0" is the wallet's balance as the backend reports it.
+    expect(screen.queryAllByText('TZS 0')).toHaveLength(1);
   });
 
   it('leads a new customer to connect an account', async () => {
@@ -45,5 +46,26 @@ describe('HomeScreen', () => {
     await api.verifyPhone({ challengeId: ch.challengeId, code: '123456' }).then((r) => tokens.setTokens(r.tokens));
     await renderWithProviders(<HomeScreen />, api);
     expect(await screen.findByText('Connect your first account')).toBeOnTheScreen();
+  });
+});
+
+describe('HomeScreen dashboard (Kenya)', () => {
+  beforeEach(() => mockPush.mockClear());
+
+  it('shows recent transactions, spending per currency and real payment actions', async () => {
+    const { api } = await makeTestClient({ market: 'KE' });
+    await renderWithProviders(<HomeScreen />, api);
+
+    expect(await screen.findByText('Recent transactions')).toBeOnTheScreen();
+    expect(screen.getByText('Spending this month')).toBeOnTheScreen();
+    expect(await screen.findByText('Successful payments only. Each currency is shown on its own.')).toBeOnTheScreen();
+    expect(screen.queryByText('Coming soon')).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText('Scan & Pay'));
+    expect(mockPush).toHaveBeenLastCalledWith('/scan');
+    await fireEvent.press(screen.getByLabelText('Pay merchant'));
+    expect(mockPush).toHaveBeenLastCalledWith('/pay');
+    await fireEvent.press(screen.getByLabelText('Receive Money'));
+    expect(mockPush).toHaveBeenLastCalledWith('/receive');
   });
 });
