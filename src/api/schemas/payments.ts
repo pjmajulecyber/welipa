@@ -66,6 +66,8 @@ export type PaymentRequest = z.infer<typeof PaymentRequestSchema>;
 
 // ---------- QR and merchants ----------
 
+export const SourceOptionsRequestSchema = z.object({ destination: DestinationSchema });
+
 export const QrResolveRequestSchema = z.object({ payload: z.string().min(8).max(1024) });
 
 export const ResolvedQrSchema = z.discriminatedUnion('type', [
@@ -109,6 +111,17 @@ export const PaymentOptionsSchema = z.object({
   options: z.array(PaymentOptionSchema),
 });
 export type PaymentOptions = z.infer<typeof PaymentOptionsSchema>;
+
+/** Sources the customer can use to pay a destination (e.g. their wallet), regardless of amount. */
+export const SourceOptionsSchema = z.object({ currency: CurrencySchema, options: z.array(PaymentOptionSchema) });
+export type SourceOptions = z.infer<typeof SourceOptionsSchema>;
+
+/** Own accounts the wallet can pay out to. */
+export const PayoutAccountsSchema = z.object({ currency: CurrencySchema, accountIds: z.array(IdSchema) });
+export type PayoutAccounts = z.infer<typeof PayoutAccountsSchema>;
+
+export const MerchantDetailsSchema = MerchantSummarySchema.extend({ city: z.string().nullable(), country: z.string(), currency: CurrencySchema });
+export type MerchantDetails = z.infer<typeof MerchantDetailsSchema>;
 
 // ---------- Cards ----------
 

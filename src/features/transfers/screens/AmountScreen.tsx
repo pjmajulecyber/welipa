@@ -10,6 +10,8 @@ import { compare, displayDecimals, formatMoney, parseAmountInput, toAmountString
 
 import { useAccounts, useBalance, useProviderCapabilities, useProviders } from '../../accounts/hooks';
 import { accountName, providerName } from '../../accounts/names';
+import { WALLET_NAME } from '../../payments/sources';
+import { useWallet, useWalletLimits } from '../../wallet/hooks';
 import { useTransferDraft } from '../draft';
 import { useCreateQuote } from '../hooks';
 
@@ -19,24 +21,35 @@ export function AmountScreen() {
   const draft = useTransferDraft();
   const accountsQ = useAccounts();
   const providers = useProviders();
-  const source = accountsQ.data?.find((a) => a.id === draft.sourceAccountId);
+  const wallet = useWallet();
+  const isWallet = draft.sourceKind === 'WALLET';
+  const walletLimits = useWalletLimits(isWallet);
+  const source = !isWallet ? accountsQ.data?.find((a) => a.id === draft.sourceAccountId) : undefined;
+  const walletBalance = isWallet ? wallet.data?.balances.find((b) => b.walletId === draft.sourceAccountId) : undefined;
   const provider = source ? providers.byId.get(source.providerId) : undefined;
   const caps = useProviderCapabilities(source ? [source.providerId] : []);
-  const limits = source ? caps.get(source.providerId)?.limits.find((l) => l.currency === source.currency) : undefined;
+  const perPayment = walletLimits.data?.limits.find((l) => l.period === 'TRANSACTION' && l.currency === walletBalance?.currency);
+  const limits = source
+    ? caps.get(source.providerId)?.limits.find((l) => l.currency === source.currency)
+    : perPayment
+      ? { min: '1', max: perPayment.max, currency: perPayment.currency }
+      : undefined;
   const { q: balanceQ } = useBalance(source);
   const quote = useCreateQuote();
   const [amount, setAmount] = useState(draft.amount);
   const [note, setNote] = useState(draft.note);
   const [touched, setTouched] = useState(false);
 
-  if (!source || !draft.destination) {
+  if ((!source && !walletBalance) || !draft.destination || !draft.sourceAccountId) {
     return (
       <Screen title={t('transfer.amountTitle')} back>
         <ErrorState onRetry={() => router.replace('/transfer')} />
       </Screen>
     );
   }
-  const currency = source.currency;
+  const sourceId = draft.sourceAccountId;
+  const currency = source?.currency ?? (walletBalance as NonNullable<typeof walletBalance>).currency;
+  const fromLabel = source ? `${accountName(source, provider)} · ${source.maskedIdentifier}` : WALLET_NAME;
   const parsed = parseAmountInput(amount, currency);
   const decimals = displayDecimals(currency);
 
@@ -46,7 +59,8 @@ export function AmountScreen() {
   else if (parsed && limits && compare(parsed, limits.max) > 0) error = t('transfer.amountTooHigh', { max: formatMoney(limits.max, currency) });
   else if (parsed && parsed.isZero()) error = t('transfer.amountTooLow', { min: formatMoney(limits?.min ?? '1', currency) });
 
-  const balance = balanceQ.data?.status === 'AVAILABLE' ? balanceQ.data : null;
+  // Wallet: only the backend's available figure counts; pending money is never spendable.
+  const balance = walletBalance ? { available: walletBalance.available, asOf: walletBalance.asOf } : balanceQ.data?.status === 'AVAILABLE' ? balanceQ.data : null;
   const overBalance = parsed && !error && balance && compare(parsed, balance.available) > 0;
 
   const onContinue = async () => {
@@ -55,7 +69,7 @@ export function AmountScreen() {
     const value = toAmountString(parsed, currency);
     if (value !== draft.amount || note.trim() !== draft.note) draft.setAmount(value, note.trim());
     try {
-      const q = await quote.mutateAsync({ sourceAccountId: source.id, destination: draft.destination, amount: value, currency });
+      const q = await quote.mutateAsync({ sourceAccountId: sourceId, sourceKind: draft.sourceKind, destination: draft.destination, amount: value, currency });
       useTransferDraft.getState().setQuote(q);
       router.push('/transfer/review');
     } catch {
@@ -75,7 +89,7 @@ export function AmountScreen() {
         {t('transfer.step', { n: 3 })}
       </AppText>
       <AppText color="muted">
-        {t('transfer.from')}: {accountName(source, provider)} · {source.maskedIdentifier}
+        {t('transfer.from')}: {fromLabel}
       </AppText>
       <TextField
         label={t('transfer.amountLabel', { currency })}
@@ -94,11 +108,11 @@ export function AmountScreen() {
       />
       {balance ? (
         <AppText variant="meta" color="muted">
-          {t('accounts.balance')}: {formatMoney(balance.available, currency)} · {t('balance.checked', { when: formatRelative(balance.asOf, t) })}
+          {walletBalance ? t('wallet.available') : t('accounts.balance')}: {formatMoney(balance.available, currency)} · {t('balance.checked', { when: formatRelative(balance.asOf, t) })}
         </AppText>
       ) : null}
       {overBalance && balance ? (
-        <Banner tone="pending" body={t('transfer.amountOverBalance', { balance: formatMoney(balance.available, currency), when: formatRelative(balance.asOf, t), provider: providerName(provider) })} />
+        <Banner tone="pending" body={t('transfer.amountOverBalance', { balance: formatMoney(balance.available, currency), when: formatRelative(balance.asOf, t), provider: source ? providerName(provider) : WALLET_NAME })} />
       ) : null}
       <TextField label={t('transfer.noteLabel')} value={note} onChangeText={setNote} maxLength={140} helper={t('transfer.noteHelper')} />
       {quote.isError ? (

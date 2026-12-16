@@ -13,7 +13,10 @@ import {
   CardEnrollmentSchema,
   CardPreferencesSchema,
   CardSchema,
+  MerchantDetailsSchema,
   PaymentOptionsSchema,
+  PayoutAccountsSchema,
+  SourceOptionsSchema,
   PaymentRequestSchema,
   ReceiveDetailsSchema,
   ResolvedQrSchema,
@@ -190,8 +193,12 @@ export function createApiClient({ transport, tokens, onSessionExpired }: ClientO
     createPaymentRequest: (body) => send(PaymentRequestSchema, { method: 'POST', path: '/payment-requests', body }),
 
     resolveQr: (payload) => send(ResolvedQrSchema, { method: 'POST', path: '/qr/resolve', body: { payload } }),
+    findMerchantByTill: (till) => send(MerchantDetailsSchema, { method: 'GET', path: '/merchants/lookup', query: { till } }),
     getPaymentOptions: (merchantId, amount, currency) =>
       send(PaymentOptionsSchema, { method: 'GET', path: `/merchants/${enc(merchantId)}/payment-options`, query: { amount, currency } }),
+
+    getSourceOptions: (destination) => send(SourceOptionsSchema, { method: 'POST', path: '/payment-options', body: { destination } }),
+    getWalletPayoutAccounts: (currency) => send(PayoutAccountsSchema, { method: 'GET', path: '/wallet/payout-accounts', query: { currency } }),
 
     listCards: () => send(z.array(CardSchema), { method: 'GET', path: '/cards' }),
     startCardEnrollment: () => send(CardEnrollmentSchema, { method: 'POST', path: '/cards/enrollments' }),

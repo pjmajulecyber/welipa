@@ -9,6 +9,7 @@ import {
   CreateTransferRequestSchema,
   PaymentRequestInputSchema,
   QrResolveRequestSchema,
+  SourceOptionsRequestSchema,
   SaveBeneficiaryRequestSchema,
   StatementRequestSchema,
   DisputeRequestSchema,
@@ -31,7 +32,7 @@ import type { Transport, TransportRequest, TransportResponse } from '../transpor
 import { loadDb, type MockDb, type MockTransfer, scheduleSave } from './db';
 import { HttpError, nanoid, ok, parse } from './http';
 import { advance, anchor, scriptFor } from './engine';
-import { buildQuote, findMerchant, findUser, maskedPhoneOf, merchantSummary, paymentOptions, publicBeneficiary, rememberRecipient, resolveDestination, sourceProviderOf, walletLimits } from './payments';
+import { buildQuote, findMerchant, findUser, maskedPhoneOf, merchantSummary, paymentOptions, payoutAccounts, publicBeneficiary, sourceOptions, rememberRecipient, resolveDestination, sourceProviderOf, walletLimits } from './payments';
 import { buildSeed, emptyWallet } from './seed';
 import { describeTransfer, publicWallet, syncLedger, walletIdFor } from './wallet';
 import { parseEmvQr } from '@/lib/qr/emv';
@@ -799,12 +800,29 @@ route('POST', '/qr/resolve', ({ db, req, now }) => {
   return ok({ type: 'MERCHANT', qrId, format, dynamic, merchant: { ...merchantSummary(m), city: m.city, country: m.country }, amount, currency: m.currency, reference, expiresAt });
 });
 
+route('GET', '/merchants/lookup', ({ req }) => {
+  const till = String(req.query?.till ?? '').replace(/\s/g, '');
+  const m = MERCHANTS.find((x) => x.tillNumber === till);
+  if (!m) throw new HttpError(404, 'NOT_FOUND', 'No participating merchant with that number');
+  return ok({ ...merchantSummary(m), city: m.city, country: m.country, currency: m.currency });
+});
+
 route('GET', '/merchants/{id}/payment-options', ({ db, params, req, now }) => {
   const m = findMerchant(params[0] as string);
   const amount = String(req.query?.amount ?? '0');
   const currency = String(req.query?.currency ?? m.currency);
   if (!/^\d+(\.\d+)?$/.test(amount)) throw new HttpError(422, 'VALIDATION');
   return ok({ merchantId: m.id, currency, options: paymentOptions(db, m, amount, currency, now) });
+});
+
+route('POST', '/payment-options', ({ db, req }) => {
+  const body = parse(SourceOptionsRequestSchema, req.body);
+  return ok(sourceOptions(db, body.destination));
+});
+
+route('GET', '/wallet/payout-accounts', ({ db, req }) => {
+  const currency = String(req.query?.currency ?? '');
+  return ok({ currency, accountIds: payoutAccounts(db, currency) });
 });
 
 // ---------- Cards (simulated card processor) ----------

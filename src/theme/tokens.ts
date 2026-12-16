@@ -23,6 +23,9 @@ export type ColorTokens = {
   dangerSoft: string;
   focus: string;
   scrim: string;
+  /** QR codes stay dark-on-white in both themes so every scanner can read them. */
+  qrInk: string;
+  qrPaper: string;
 };
 
 export const lightColors: ColorTokens = {
@@ -45,6 +48,8 @@ export const lightColors: ColorTokens = {
   dangerSoft: '#FAE4E2',
   focus: '#4A1B4F',
   scrim: 'rgba(23,19,28,0.45)',
+  qrInk: '#000000',
+  qrPaper: '#FFFFFF',
 };
 
 /** Matching dark theme. Values chosen for WCAG AA on `surface` and `background`. */
@@ -68,6 +73,8 @@ export const darkColors: ColorTokens = {
   dangerSoft: '#3E1D1B',
   focus: '#DDBFE1',
   scrim: 'rgba(0,0,0,0.6)',
+  qrInk: '#000000',
+  qrPaper: '#FFFFFF',
 };
 
 /** 4-point grid. */

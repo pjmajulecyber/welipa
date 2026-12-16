@@ -4,14 +4,17 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { useApi } from '@/api/ApiProvider';
-import { AppText, Banner, Button, Card, ChoiceList, EmptyState, ErrorState, LoadingRows, Screen } from '@/components';
+import { AppText, Banner, Button, Card, ChoiceList, EmptyState, ErrorState, LoadingRows, Monogram, Screen, type Choice } from '@/components';
 import { formatMoney } from '@/lib/money';
 import { useTheme } from '@/theme';
 
 import { canSend, sendGap } from '../../accounts/capabilities';
 import { useAccounts, useProviderCapabilities, useProviders } from '../../accounts/hooks';
 import { accountName, providerName } from '../../accounts/names';
+import { useBeneficiaries, useSourceOptions } from '../../payments/hooks';
+import { parseSourceKey, sourceKey, WALLET_NAME } from '../../payments/sources';
 import { useMe } from '../../profile/hooks';
+import { useWallet } from '../../wallet/hooks';
 import { useTransferDraft } from '../draft';
 import { usePendingSubmission } from '../hooks';
 import { recoverPending } from '../submit';
@@ -29,30 +32,60 @@ export function TransferStartScreen() {
   const accounts = accountsQ.data ?? [];
   const caps = useProviderCapabilities(accounts.map((a) => a.providerId));
   const draft = useTransferDraft();
+  const wallet = useWallet();
+  const beneficiaries = useBeneficiaries();
+  // When the recipient was chosen first, only sources that can pay them are offered.
+  const presetOptions = useSourceOptions(draft.destinationPreset ? draft.destination : null);
+  const eligible = presetOptions.data ? new Set(presetOptions.data.options.map((o) => sourceKey(o.sourceKind, o.sourceId))) : null;
   const pending = usePendingSubmission();
   const notice = useRecoveryNotice();
   const [checking, setChecking] = useState(false);
 
   // Preselect when arriving from an account ("Send from this account").
   useEffect(() => {
-    if (source && source !== useTransferDraft.getState().sourceAccountId) useTransferDraft.getState().setSource(source);
+    if (source && source !== useTransferDraft.getState().sourceAccountId) useTransferDraft.getState().setSource(source, 'ACCOUNT');
   }, [source]);
 
-  const choices = accounts.map((a) => {
+  const notForRecipient = t('transfer.cantPayRecipient');
+  const accountChoices: Choice<string>[] = accounts.map((a) => {
     const provider = providers.byId.get(a.providerId);
+    const key = sourceKey('ACCOUNT', a.id);
     const ok = canSend(a) && provider?.available !== false;
     const gap = ok ? null : sendGap(a, caps.get(a.providerId), provider);
+    const reason = gap ? t(`accounts.gap.${gap}`, { provider: providerName(provider) }) : eligible && !eligible.has(key) ? notForRecipient : undefined;
     return {
-      value: a.id,
+      value: key,
       label: accountName(a, provider),
       description: `${providerName(provider, a.providerId)} ${a.maskedIdentifier}`,
-      disabled: !ok,
-      disabledReason: gap ? t(`accounts.gap.${gap}`, { provider: providerName(provider) }) : undefined,
+      disabled: !!reason,
+      disabledReason: reason,
+      leading: <Monogram provider={provider} size={36} />,
     };
   });
+  // The Welipa Wallet is a source only when the backend reports one, one row per currency.
+  const walletChoices: Choice<string>[] = (wallet.data?.balances ?? []).map((b) => {
+    const key = sourceKey('WALLET', b.walletId);
+    const reason = wallet.data?.status !== 'ACTIVE' ? t('wallet.notActiveReason') : eligible && !eligible.has(key) ? notForRecipient : undefined;
+    return {
+      value: key,
+      label: wallet.data && wallet.data.balances.length > 1 ? `${WALLET_NAME} · ${b.currency}` : WALLET_NAME,
+      description: t('wallet.heldBy', { issuer: wallet.data?.issuer ?? '' }),
+      disabled: !!reason,
+      disabledReason: reason,
+    };
+  });
+  const choices = [...walletChoices, ...accountChoices];
   const anySendable = choices.some((c) => !c.disabled);
   const kycOk = me.data?.kycStatus === 'APPROVED';
-  const selected = choices.find((c) => c.value === draft.sourceAccountId && !c.disabled);
+  const selectedKey = draft.sourceAccountId ? sourceKey(draft.sourceKind, draft.sourceAccountId) : null;
+  const selected = choices.find((c) => c.value === selectedKey && !c.disabled);
+  const preset = draft.destinationPreset ? draft.destination : null;
+  const presetBeneficiary = preset?.type === 'BENEFICIARY' ? beneficiaries.data?.find((b) => b.id === preset.beneficiaryId) : undefined;
+  const presetName = presetBeneficiary ? (presetBeneficiary.name ?? presetBeneficiary.maskedIdentifier) : preset?.type === 'WELIPA_USER' ? preset.handle : null;
+  const onPick = (key: string) => {
+    const s = parseSourceKey(key);
+    if (s) draft.setSource(s.id, s.kind);
+  };
   const unresolved = pending.data && !pending.data.transferId ? pending.data : null;
 
   const checkNow = async () => {
@@ -72,10 +105,11 @@ export function TransferStartScreen() {
   return (
     <Screen
       title={t('transfer.title')}
+      back
       onRefresh={() => void Promise.allSettled([accountsQ.refetch(), pending.refetch(), me.refetch()])}
       footer={
         accountsQ.isSuccess && anySendable ? (
-          <Button label={t('common.continue')} disabled={!selected || !kycOk || blocked} onPress={() => router.push('/transfer/destination')} />
+          <Button label={t('common.continue')} disabled={!selected || !kycOk || blocked} onPress={() => router.push(preset ? '/transfer/amount' : '/transfer/destination')} />
         ) : undefined
       }>
       {notice.notice === 'sent' ? (
@@ -121,6 +155,14 @@ export function TransferStartScreen() {
       ) : null}
 
       <AppText color="muted">{t('transfer.intro')}</AppText>
+      {presetName ? (
+        <Banner
+          tone="info"
+          icon="person-outline"
+          body={t('transfer.sendingTo', { name: presetName })}
+          action={<Button variant="secondary" compact block={false} label={t('transfer.changeRecipient')} onPress={() => draft.reset()} />}
+        />
+      ) : null}
 
       {accountsQ.isPending ? (
         <Card padded={false}>
@@ -141,7 +183,7 @@ export function TransferStartScreen() {
             {t('transfer.fromTitle')}
           </AppText>
           {!anySendable ? <Banner tone="neutral" title={t('transfer.noSendable')} body={t('transfer.noSendableBody')} /> : null}
-          <ChoiceList label={t('transfer.fromTitle')} value={draft.sourceAccountId} onChange={draft.setSource} choices={choices} />
+          <ChoiceList label={t('transfer.fromTitle')} value={selectedKey} onChange={onPick} choices={choices} />
         </View>
       )}
     </Screen>

@@ -10,10 +10,11 @@ import { formatMoney } from '@/lib/money';
 import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
-import { useAccounts, useProviders } from '../../accounts/hooks';
 import { accountName, providerName } from '../../accounts/names';
+import { useSaveBeneficiary } from '../../payments/hooks';
+import { sourceName, useSourceLookup, WALLET_NAME } from '../../payments/sources';
 import { DetailRow } from '../components/DetailRow';
-import { quoteSecondsLeft, useTransferDraft } from '../draft';
+import { FLOW_HOME, quoteSecondsLeft, useTransferDraft } from '../draft';
 import { useCreateQuote, useSubmitTransfer } from '../hooks';
 
 export function formatCountdown(seconds: number): string {
@@ -31,25 +32,34 @@ export function ReviewScreen() {
   const router = useRouter();
   const draft = useTransferDraft();
   const { quote, previousQuote, changes } = draft;
-  const accountsQ = useAccounts();
-  const providers = useProviders();
+  const lookup = useSourceLookup();
   const now = useNow(1000);
   const requote = useCreateQuote();
+  const saveBeneficiary = useSaveBeneficiary();
   const [nameChecked, setNameChecked] = useState(false);
+  const [saveRecipient, setSaveRecipient] = useState(false);
 
   const onCreated = useCallback(
     (transfer: Transfer) => {
-      useTransferDraft.getState().reset();
-      router.dismissTo('/transfer');
+      const d = useTransferDraft.getState();
+      // Saving the recipient is a convenience; it never blocks or changes the payment.
+      if (saveRecipient && d.destination && (d.destination.type === 'RECIPIENT' || d.destination.type === 'WELIPA_USER')) {
+        saveBeneficiary.mutate({ destination: d.destination, name: transfer.destination.name });
+      }
+      const home = FLOW_HOME[d.flow];
+      d.reset();
+      router.dismissTo(home);
       router.push(`/transfer/${transfer.id}`);
     },
-    [router],
+    [router, saveRecipient, saveBeneficiary],
   );
   const onRejected = useCallback(() => useTransferDraft.getState().rotateKey(), []);
   const { state, submit, checkNow, resetAfterRejection } = useSubmitTransfer(onCreated, onRejected);
 
-  const source = accountsQ.data?.find((a) => a.id === quote?.sourceAccountId);
-  if (!quote || !source) {
+  const sourceKnown =
+    !!quote &&
+    (quote.sourceKind === 'WALLET' ? !!lookup.wallet : quote.sourceKind === 'CARD' ? lookup.cards.has(quote.sourceAccountId) : lookup.accounts.has(quote.sourceAccountId));
+  if (!quote || !sourceKnown) {
     return (
       <Screen title={t('transfer.reviewTitle')} back>
         <ErrorState onRetry={() => router.replace('/transfer')} />
@@ -57,19 +67,38 @@ export function ReviewScreen() {
     );
   }
 
-  const sourceProvider = providers.byId.get(source.providerId);
-  const destProvider = providers.byId.get(quote.destination.providerId);
-  const destAccount = quote.destination.accountId ? accountsQ.data?.find((a) => a.id === quote.destination.accountId) : undefined;
+  const sourceAccount = quote.sourceKind === 'ACCOUNT' ? lookup.accounts.get(quote.sourceAccountId) : undefined;
+  const sourceProvider = sourceAccount ? lookup.providers.get(sourceAccount.providerId) : undefined;
+  const card = quote.sourceKind === 'CARD' ? lookup.cards.get(quote.sourceAccountId) : undefined;
+  const fromName = sourceName({ sourceKind: quote.sourceKind, sourceAccountId: quote.sourceAccountId, sourceProviderId: sourceAccount?.providerId ?? '' }, lookup);
+  const fromSub = sourceAccount ? `${providerName(sourceProvider)} ${sourceAccount.maskedIdentifier}` : quote.sourceKind === 'WALLET' ? t('wallet.heldBy', { issuer: lookup.wallet?.issuer ?? '' }) : card ? t(`cards.funding.${card.funding}`) : undefined;
+  const dest = quote.destination;
+  const destProvider = lookup.providers.get(dest.providerId);
+  const destAccount = dest.accountId ? lookup.accounts.get(dest.accountId) : undefined;
+  const toName =
+    dest.type === 'WALLET' ? WALLET_NAME : destAccount ? accountName(destAccount, destProvider) : (dest.merchant?.name ?? dest.name ?? dest.maskedIdentifier);
+  const toSub =
+    dest.type === 'WALLET'
+      ? null
+      : dest.type === 'MERCHANT'
+        ? [dest.maskedIdentifier, dest.paymentReference ? t('pay.reference', { ref: dest.paymentReference }) : null].filter(Boolean).join(' · ')
+        : dest.type === 'WELIPA_USER'
+          ? `Welipa ${dest.maskedIdentifier}`
+          : destAccount || dest.name
+            ? `${providerName(destProvider, dest.providerId)} ${dest.maskedIdentifier}`
+            : providerName(destProvider, dest.providerId);
+  const canSaveRecipient = (draft.destination?.type === 'RECIPIENT' || draft.destination?.type === 'WELIPA_USER') && draft.flow === 'send';
   const secondsLeft = quoteSecondsLeft(quote, now);
   const expired = secondsLeft <= 0;
   const busy = state.phase === 'submitting' || state.phase === 'checking' || state.phase === 'created';
-  const needsNameCheck = !quote.destination.nameConfirmed && !destAccount;
+  const needsNameCheck = !dest.nameConfirmed && !destAccount;
+  const stepTotal = draft.flow === 'send' ? 4 : 3;
   const changedSet = new Set(changes);
 
   const getNewPrice = async () => {
     if (!draft.destination || requote.isPending) return;
     try {
-      const q = await requote.mutateAsync({ sourceAccountId: quote.sourceAccountId, destination: draft.destination, amount: quote.amount, currency: quote.currency });
+      const q = await requote.mutateAsync({ sourceAccountId: quote.sourceAccountId, sourceKind: quote.sourceKind, destination: draft.destination, amount: quote.amount, currency: quote.currency });
       draft.setQuote(q);
       setNameChecked(false);
       if (state.phase === 'rejected') resetAfterRejection();
@@ -109,7 +138,7 @@ export function ReviewScreen() {
   return (
     <Screen title={t('transfer.reviewTitle')} back={state.phase === 'submitting' || state.phase === 'created' ? undefined : true} footer={footer}>
       <AppText variant="meta" color="muted">
-        {t('transfer.step', { n: 4 })}
+        {t('transfer.stepOf', { n: stepTotal, total: stepTotal })}
       </AppText>
 
       {state.phase === 'checking' ? (
@@ -119,15 +148,9 @@ export function ReviewScreen() {
       {changes.length > 0 && state.phase !== 'checking' ? <Banner tone="pending" icon="alert-circle" body={t('transfer.changedBanner')} /> : null}
 
       <Card padded={false}>
-        <DetailRow label={t('transfer.from')} value={accountName(source, sourceProvider)} sub={`${providerName(sourceProvider)} ${source.maskedIdentifier}`} />
+        <DetailRow label={t('transfer.from')} value={fromName} sub={fromSub} />
         <Divider inset={space[4]} />
-        <DetailRow
-          label={t('transfer.to')}
-          value={destAccount ? accountName(destAccount, destProvider) : (quote.destination.name ?? quote.destination.maskedIdentifier)}
-          sub={destAccount || quote.destination.name ? `${providerName(destProvider, quote.destination.providerId)} ${quote.destination.maskedIdentifier}` : providerName(destProvider, quote.destination.providerId)}
-          changed={changedSet.has('name')}
-          was={previousQuote?.destination.name}
-        />
+        <DetailRow label={t('transfer.to')} value={toName} sub={toSub} changed={changedSet.has('name')} was={previousQuote?.destination.name} />
         <Divider inset={space[4]} />
         <DetailRow label={t('transfer.route')} value={quote.route.replace(/-/g, '‑')} changed={changedSet.has('route')} was={previousQuote?.route} />
       </Card>
@@ -136,6 +159,15 @@ export function ReviewScreen() {
         <DetailRow label={t('transfer.youSend')} value={amountText} changed={changedSet.has('amount')} was={previousQuote ? fmt(previousQuote.amount) : null} />
         <Divider inset={space[4]} />
         <DetailRow label={t('transfer.fee')} value={fmt(quote.fee)} changed={changedSet.has('fee')} was={previousQuote ? fmt(previousQuote.fee) : null} />
+        {quote.feeLines.length > 1 || (quote.feeLines.length === 1 && quote.feeLines[0]?.amount !== quote.fee)
+          ? quote.feeLines.map((f) => (
+              <View key={f.code} style={{ paddingLeft: space[4] }}>
+                <DetailRow label={t(`fees.${f.code}`)} value={fmt(f.amount)} />
+              </View>
+            ))
+          : quote.feeLines.length === 1 && quote.feeLines[0]
+            ? <AppText variant="meta" color="muted" style={{ paddingHorizontal: space[4], paddingBottom: space[2] }}>{t(`fees.${quote.feeLines[0].code}`)}</AppText>
+            : null}
         <Divider inset={space[4]} />
         <DetailRow label={t('transfer.total')} value={fmt(quote.total)} strong changed={changedSet.has('total')} was={previousQuote ? fmt(previousQuote.total) : null} />
       </Card>
@@ -155,12 +187,24 @@ export function ReviewScreen() {
 
       {needsNameCheck ? (
         <View style={{ gap: space[2] }}>
-          <Banner tone="pending" icon="alert-circle" body={t('transfer.nameUnconfirmed', { provider: providerName(destProvider) })} />
+          <Banner tone="pending" icon="alert-circle" body={t('transfer.nameUnconfirmed', { provider: providerName(destProvider, dest.providerId) })} />
           <Checkbox label={t('transfer.nameUnconfirmedCheck')} checked={nameChecked} onChange={setNameChecked} />
         </View>
       ) : null}
 
-      <Banner tone="neutral" icon="lock-closed-outline" body={t('transfer.noPin', { provider: providerName(sourceProvider) })} />
+      {canSaveRecipient ? <Checkbox label={t('transfer.saveRecipient')} checked={saveRecipient} onChange={setSaveRecipient} /> : null}
+
+      <Banner
+        tone="neutral"
+        icon="lock-closed-outline"
+        body={
+          quote.sourceKind === 'WALLET'
+            ? t('transfer.approveWallet')
+            : quote.sourceKind === 'CARD'
+              ? t('transfer.approveCard', { issuer: card?.issuerName ?? t('transfer.yourBank') })
+              : t('transfer.noPin', { provider: providerName(sourceProvider) })
+        }
+      />
     </Screen>
   );
 }

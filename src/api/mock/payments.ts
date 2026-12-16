@@ -107,7 +107,7 @@ export function resolveDestination(db: MockDb, input: Destination, scenarioInval
 }
 
 /** Is this source allowed to pay this destination? Throws with the reason the app maps to a message. */
-function checkRoute(db: MockDb, src: Source, r: Resolved) {
+export function checkRoute(db: MockDb, src: Source, r: Resolved) {
   const t = r.dest.type;
   if (src.kind === 'ACCOUNT') {
     if (!src.account.capabilities.some((c) => SEND_CAPS.includes(c))) throw new HttpError(403, 'CAPABILITY_MISSING');
@@ -244,6 +244,31 @@ export function paymentOptions(db: MockDb, merchant: FixtureMerchant, amount: st
   for (const a of db.accounts) tryOne('ACCOUNT', a.id);
   for (const c of db.cards) tryOne('CARD', c.id);
   return out;
+}
+
+/** Every source that may pay this destination, ignoring amount (balance and limits are checked at quote). */
+export function sourceOptions(db: MockDb, destination: Destination): { currency: string; options: PaymentOption[] } {
+  const r = resolveDestination(db, destination, false);
+  const out: PaymentOption[] = [];
+  const tryOne = (sourceKind: SourceKind, sourceId: string) => {
+    try {
+      const src = resolveSource(db, sourceKind, sourceId);
+      if (src.currency !== r.currency) return;
+      checkRoute(db, src, r);
+      out.push({ sourceKind, sourceId, feeHint: null });
+    } catch {
+      // not eligible: not shown
+    }
+  };
+  for (const w of db.wallet?.accounts ?? []) tryOne('WALLET', w.walletId);
+  for (const a of db.accounts) tryOne('ACCOUNT', a.id);
+  for (const c of db.cards) tryOne('CARD', c.id);
+  return { currency: r.currency, options: out };
+}
+
+/** Own accounts the wallet can pay out to in this currency. */
+export function payoutAccounts(db: MockDb, currency: string): string[] {
+  return db.accounts.filter((a) => a.currency === currency && a.accessLevel !== 'CONNECTED' && WALLET_PAYOUT.has(a.providerId)).map((a) => a.id);
 }
 
 /** Remembers who the customer paid, so Send can offer them again. */

@@ -8,7 +8,11 @@ import type {
   Card,
   CardEnrollment,
   CardPreferences,
+  Destination,
+  MerchantDetails,
   PaymentOptions,
+  PayoutAccounts,
+  SourceOptions,
   PaymentRequest,
   PaymentRequestInput,
   ReceiveDetails,
@@ -131,8 +135,15 @@ export interface ApiClient {
   // QR and merchants (needs backend contract)
   /** Verifies a scanned code and returns who would be paid. Errors: INVALID_DESTINATION (unknown / invalid), QUOTE_EXPIRED (dynamic code expired). */
   resolveQr(payload: string): Promise<ResolvedQr>;
+  /** Finds a participating merchant by till / merchant number. NOT_FOUND if none. */
+  findMerchantByTill(till: string): Promise<MerchantDetails>;
   /** Only the sources this customer can use for this merchant and amount. */
   getPaymentOptions(merchantId: string, amount: string, currency: string): Promise<PaymentOptions>;
+
+  /** Sources that can pay this destination at all (amount checks happen at quote). Used for wallet top-ups. */
+  getSourceOptions(destination: Destination): Promise<SourceOptions>;
+  /** Own accounts the wallet can withdraw to in this currency. */
+  getWalletPayoutAccounts(currency: string): Promise<PayoutAccounts>;
 
   // Cards (needs backend contract + card processor). The app never handles card numbers or CVV.
   listCards(): Promise<Card[]>;

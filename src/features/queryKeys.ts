@@ -14,4 +14,13 @@ export const qk = {
   transfer: (id: string) => ['transfers', 'detail', id] as const,
   notifications: ['notifications'] as const,
   kyc: ['kyc'] as const,
+  wallet: ['wallet'] as const,
+  walletEntries: (currency: string) => ['wallet', 'entries', currency] as const,
+  walletLimits: ['wallet', 'limits'] as const,
+  beneficiaries: ['beneficiaries'] as const,
+  receive: ['receive'] as const,
+  paymentOptions: (merchantId: string, amount: string, currency: string) => ['merchants', merchantId, 'options', amount, currency] as const,
+  cards: ['cards'] as const,
+  cardPrefs: ['cards', 'preferences'] as const,
+  devices: ['devices'] as const,
 };

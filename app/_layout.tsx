@@ -89,6 +89,27 @@ function RootNavigator() {
           <Stack.Screen name="kyc/index" />
           <Stack.Screen name="kyc/details" />
           <Stack.Screen name="kyc/documents" />
+          <Stack.Screen name="accounts/index" />
+          <Stack.Screen name="transfer/index" />
+          <Stack.Screen name="transfer/recipients" />
+          <Stack.Screen name="receive/index" />
+          <Stack.Screen name="receive/request" />
+          <Stack.Screen name="scan/index" />
+          <Stack.Screen name="pay/index" />
+          <Stack.Screen name="pay/[merchantId]" />
+          <Stack.Screen name="wallet/index" />
+          <Stack.Screen name="wallet/add" />
+          <Stack.Screen name="wallet/withdraw" />
+          <Stack.Screen name="wallet/limits" />
+          <Stack.Screen name="wallet/statement" />
+          <Stack.Screen name="cards/add" />
+          <Stack.Screen name="cards/[id]" />
+          <Stack.Screen name="cards/preferences" />
+          <Stack.Screen name="providers/[id]" />
+          <Stack.Screen name="profile/devices" />
+          <Stack.Screen name="profile/limits" />
+          <Stack.Screen name="profile/privacy" />
+          <Stack.Screen name="profile/confirm" />
           <Stack.Screen name="accounts/connect/index" />
           <Stack.Screen name="accounts/connect/details" />
           <Stack.Screen name="accounts/connect/consent" />
@@ -113,6 +134,7 @@ function RootNavigator() {
         </Stack.Protected>
         <Stack.Protected guard={DEV_TOOLS_ENABLED}>
           <Stack.Screen name="dev" />
+          <Stack.Screen name="dev-processor" options={{ presentation: 'modal' }} />
         </Stack.Protected>
       </Stack>
     </>

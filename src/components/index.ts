@@ -24,3 +24,4 @@ export * from './PasscodePad';
 export * from './TextField';
 export * from './ToggleRow';
 export * from './Checkbox';
+export * from './QrCode';

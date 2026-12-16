@@ -14,8 +14,9 @@ import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
 import { receiptHtml, shareReceipt } from '../../activity/receipt';
-import { useAccounts, useProviders } from '../../accounts/hooks';
 import { accountName, providerName } from '../../accounts/names';
+import { approverName, sourceName as sourceDisplayName, useSourceLookup } from '../../payments/sources';
+import { ConfirmPaymentModal } from '../components/ConfirmPaymentModal';
 import { DetailRow } from '../components/DetailRow';
 import { Timeline } from '../components/Timeline';
 import { useAuthorizeTransfer, useCancelTransfer, useTransfer } from '../hooks';
@@ -41,8 +42,8 @@ function TransferStatus({ transfer: tr, refetch, loadError, context }: { transfe
   const { t } = useTranslation();
   const { colors, space, radius } = useTheme();
   const router = useRouter();
-  const accountsQ = useAccounts();
-  const providers = useProviders();
+  const lookup = useSourceLookup();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const authorize = useAuthorizeTransfer();
   const cancel = useCancelTransfer();
   const now = useNow(1000);
@@ -51,11 +52,15 @@ function TransferStatus({ transfer: tr, refetch, loadError, context }: { transfe
 
   const p = presentStatus(tr.status);
   const tone = TONE_COLORS[p.tone];
-  const accounts = new Map((accountsQ.data ?? []).map((a) => [a.id, a]));
-  const source = accounts.get(tr.sourceAccountId);
+  const accounts = lookup.accounts;
+  const providers = { byId: lookup.providers };
+  const source = tr.sourceKind === 'ACCOUNT' ? accounts.get(tr.sourceAccountId) : undefined;
   const sourceProvider = providers.byId.get(tr.sourceProviderId);
   const destProvider = providers.byId.get(tr.destination.providerId);
-  const sourceName = providerName(sourceProvider, tr.sourceProviderId);
+  // Who approves / processes on the paying side: the provider, Welipa (wallet) or the card issuer.
+  const sourceName = tr.sourceKind === 'ACCOUNT' ? providerName(sourceProvider, tr.sourceProviderId) : approverName(tr, lookup);
+  const fromName = sourceDisplayName(tr, lookup);
+  const isIn = tr.direction === 'IN';
   // Who we're waiting on: the sender's provider until it has processed, then the receiver's.
   const waitingOn = p.key === 'awaitingApproval' ? sourceName : providerName(destProvider, tr.destination.providerId);
   const fmt = (v: string) => formatMoney(v, tr.currency);
@@ -68,9 +73,21 @@ function TransferStatus({ transfer: tr, refetch, loadError, context }: { transfe
     setReceiptBusy(true);
     setReceiptError(false);
     try {
-      const from = source ? `${accountName(source, sourceProvider)} (${sourceName} ${source.maskedIdentifier})` : sourceName;
+      const from = isIn ? (tr.sender?.name ?? tr.sender?.maskedIdentifier ?? '') : source ? `${accountName(source, sourceProvider)} (${sourceName} ${source.maskedIdentifier})` : fromName;
       const to = `${destinationName(tr, accounts, providers.byId)} (${providerName(destProvider, tr.destination.providerId)} ${tr.destination.maskedIdentifier})`;
-      await shareReceipt(receiptHtml(tr, { from, to, providerName: sourceName }, t), tr.reference);
+      await shareReceipt(
+        receiptHtml(
+          tr,
+          {
+            from,
+            to,
+            providerName: sourceName,
+            walletIssuer: lookup.wallet?.issuer,
+          },
+          t,
+        ),
+        tr.reference,
+      );
     } catch {
       setReceiptError(true);
     } finally {
@@ -94,7 +111,16 @@ function TransferStatus({ transfer: tr, refetch, loadError, context }: { transfe
       footer={context === 'send' ? <Button label={t('transfer.done')} variant={p.terminal ? 'primary' : 'secondary'} onPress={done} /> : undefined}>
       {/* Status header: icon + words, never colour alone. */}
       <Card style={{ gap: space[3], alignItems: 'flex-start' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.pill, backgroundColor: colors[tone.bg] }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space[2],
+            paddingHorizontal: space[3],
+            paddingVertical: space[1],
+            borderRadius: radius.pill,
+            backgroundColor: colors[tone.bg],
+          }}>
           <Icon name={p.icon} size={20} color={tone.fg} />
           <AppText weight="semibold" color={tone.fg} accessibilityRole="header" accessibilityLiveRegion="polite">
             {t(statusLabelKey(tr.status).label)}
@@ -106,9 +132,7 @@ function TransferStatus({ transfer: tr, refetch, loadError, context }: { transfe
         </AppText>
         <AppText>{t(statusLabelKey(tr.status).hint, { provider: waitingOn })}</AppText>
         {p.moneyArrived ? <AppText weight="semibold">{t('transfer.arrived')}</AppText> : null}
-        {tr.failureReason && (p.key === 'notCompleted' || p.key === 'reversed' || p.key === 'reversalPending') ? (
-          <AppText color="muted">{tr.failureReason}</AppText>
-        ) : null}
+        {tr.failureReason && (p.key === 'notCompleted' || p.key === 'reversed' || p.key === 'reversalPending') ? <AppText color="muted">{tr.failureReason}</AppText> : null}
       </Card>
 
       {loadError ? <Banner tone="neutral" body={errorMessage(loadError, t)} /> : null}
@@ -118,12 +142,32 @@ function TransferStatus({ transfer: tr, refetch, loadError, context }: { transfe
           <AppText variant="subheading" accessibilityRole="header">
             {t('transfer.approveTitle')}
           </AppText>
-          <AppText>{t(`transfer.approve.${tr.authorization.method}`, { provider: sourceName })}</AppText>
+          <AppText>
+            {t(`transfer.approve.${tr.authorization.method}`, {
+              provider: sourceName,
+            })}
+          </AppText>
           <AppText variant="meta" color={authLeft <= 60 ? 'pending' : 'muted'} weight={authLeft <= 60 ? 'semibold' : 'regular'}>
             {t('transfer.approveBy', { time: formatCountdown(authLeft) })}
           </AppText>
           {promptSent ? (
-            <Banner tone="pending" icon="phone-portrait-outline" body={t('transfer.promptSent')} />
+            <Banner tone="pending" icon="phone-portrait-outline" body={tr.authorization.method === 'IN_APP' ? t('transfer.confirmedWait') : t('transfer.promptSent')} />
+          ) : tr.authorization.method === 'IN_APP' ? (
+            <Button
+              label={t('transfer.confirmPay', { amount: fmt(tr.total) })}
+              icon="lock-closed-outline"
+              loading={authorize.isPending}
+              disabled={authorize.isPending || authLeft === 0}
+              onPress={() => setConfirmOpen(true)}
+            />
+          ) : tr.authorization.method === 'CARD_3DS' ? (
+            <Button
+              label={t('transfer.continueToIssuer', { issuer: sourceName })}
+              icon="card-outline"
+              loading={authorize.isPending}
+              disabled={authorize.isPending || authLeft === 0}
+              onPress={() => authorize.mutate(tr.id)}
+            />
           ) : (
             <Button label={t('transfer.sendPrompt')} icon="phone-portrait-outline" loading={authorize.isPending} disabled={authorize.isPending || authLeft === 0} onPress={() => authorize.mutate(tr.id)} />
           )}
@@ -131,15 +175,19 @@ function TransferStatus({ transfer: tr, refetch, loadError, context }: { transfe
         </Card>
       ) : null}
 
-      {tr.cancellable ? (
-        <Button variant="ghost" label={t('transfer.cancel')} onPress={() => setConfirmCancel(true)} />
-      ) : null}
+      {tr.cancellable ? <Button variant="ghost" label={t('transfer.cancel')} onPress={() => setConfirmCancel(true)} /> : null}
       {cancel.isError ? <Banner tone="danger" body={errorMessage(cancel.error, t)} /> : null}
 
       <View>
         <SectionHeader title={t('transfer.details')} />
         <Card padded={false}>
-          <DetailRow label={t('transfer.from')} value={source ? accountName(source, sourceProvider) : sourceName} sub={source ? `${sourceName} ${source.maskedIdentifier}` : null} />
+          <DetailRow
+            label={t('transfer.from')}
+            value={isIn ? (tr.sender?.name ?? tr.sender?.maskedIdentifier ?? '—') : source ? accountName(source, sourceProvider) : fromName}
+            sub={isIn ? (tr.sender?.maskedIdentifier ?? null) : source ? `${sourceName} ${source.maskedIdentifier}` : null}
+          />
+          <Divider inset={space[4]} />
+          <DetailRow label={t('receipt.type')} value={t(`activity.kind.${tr.kind}`)} />
           <Divider inset={space[4]} />
           <DetailRow
             label={t('transfer.to')}
@@ -173,9 +221,7 @@ function TransferStatus({ transfer: tr, refetch, loadError, context }: { transfe
 
       {p.moneyArrived || tr.disputable ? (
         <View style={{ gap: space[2] }}>
-          {p.moneyArrived ? (
-            <Button variant="secondary" icon="share-outline" label={t('activity.receipt')} loading={receiptBusy} onPress={() => void onReceipt()} />
-          ) : null}
+          {p.moneyArrived ? <Button variant="secondary" icon="share-outline" label={t('activity.receipt')} loading={receiptBusy} onPress={() => void onReceipt()} /> : null}
           {receiptError ? <Banner tone="danger" body={t('receipt.error')} /> : null}
           {p.moneyArrived && Platform.OS === 'web' ? (
             <AppText variant="meta" color="muted">
@@ -193,6 +239,20 @@ function TransferStatus({ transfer: tr, refetch, loadError, context }: { transfe
         </Card>
       </View>
 
+      {confirmOpen ? (
+        <ConfirmPaymentModal
+          visible
+          summary={t('transfer.confirmSummary', {
+            amount: fmt(tr.total),
+            to: destinationName(tr, accounts, providers.byId),
+          })}
+          onCancel={() => setConfirmOpen(false)}
+          onConfirmed={() => {
+            setConfirmOpen(false);
+            authorize.mutate(tr.id);
+          }}
+        />
+      ) : null}
       <ConfirmDialog
         visible={confirmCancel}
         title={t('transfer.cancelTitle')}
@@ -212,7 +272,15 @@ function RefRow({ label, value, copied, onCopy }: { label: string; value: string
   const { t } = useTranslation();
   const { space } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], paddingLeft: space[4], paddingRight: space[2], paddingVertical: space[1] }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space[2],
+        paddingLeft: space[4],
+        paddingRight: space[2],
+        paddingVertical: space[1],
+      }}>
       <View style={{ flex: 1, gap: 2 }}>
         <AppText color="muted">{label}</AppText>
         <AppText weight="semibold" selectable tabular>

@@ -34,6 +34,7 @@ export function AccountsScreen() {
   return (
     <Screen
       title={t('accounts.title')}
+      back
       onRefresh={onRefresh}
       refreshing={refreshing}
       footer={accountsQ.isSuccess && !empty ? <Button label={t('accounts.connect')} icon="add" variant="secondary" onPress={goConnect} /> : undefined}>
