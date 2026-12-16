@@ -1,8 +1,9 @@
-# Provider logos (optional)
+# Provider logos
 
-Put approved provider logos here as `<provider-id>.png`, for example `mpesa-tz.png`,
-`airtel-tz.png`, `crdb-tz.png`. Square, at least 96×96 px, transparent or white background.
+Official provider logos live in `mobile-money/` and `banks/`. Their sources, dates and licensing
+status are in [LOGO-MANIFEST.md](LOGO-MANIFEST.md); none is cleared for production use yet.
 
-Then run `npm run assets` (it also runs on install, start and web builds). Without a file,
-Home shows a plain coloured tile with the provider's first letter. Welipa never draws or
-imitates provider logos itself.
+To add or replace one, save the provider's official file under the name listed in the manifest
+(or as `<provider-id>.png` here, which takes precedence), record it in the manifest, then run
+`npm run assets` (it also runs on install, start and web builds). Without a file, the app shows
+its plain letter tile. Welipa never draws or imitates provider logos itself.

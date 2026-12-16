@@ -4,4 +4,11 @@ import type { ImageSourcePropType } from 'react-native';
 export const welipaLogo: ImageSourcePropType | null = null;
 
 export const providerLogos: Record<string, ImageSourcePropType> = {
+  'absa-tz': require('../../assets/providers/banks/absa-bank.png'),
+  'airtel-tz': require('../../assets/providers/mobile-money/airtel-money.png'),
+  'crdb-tz': require('../../assets/providers/banks/crdb-bank.png'),
+  'dtb-tz': require('../../assets/providers/banks/dtb-bank.png'),
+  'mixx-tz': require('../../assets/providers/mobile-money/mixx-by-yas.png'),
+  'nbc-tz': require('../../assets/providers/banks/nbc-bank.png'),
+  'selcom-mfb-tz': require('../../assets/providers/banks/selcom-mfb.png'),
 };
