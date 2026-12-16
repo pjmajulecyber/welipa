@@ -26,7 +26,7 @@ export function HomeHeader({
   const { t } = useTranslation();
   const { home, fonts } = useTheme();
   return (
-    <View style={{ paddingTop: top + 8, paddingLeft: 21, paddingRight: 18, flexDirection: 'row', alignItems: 'center', minHeight: top + 82 - 8 }}>
+    <View style={{ paddingTop: top, paddingBottom: 25, paddingLeft: 21, paddingRight: 18, flexDirection: 'row', alignItems: 'center', minHeight: top + 82 }}>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9, minWidth: 0 }} accessible accessibilityRole="image" accessibilityLabel={`${t('home.logoA11y')}. ${t('home.tagline')}`}>
         {welipaLogo ? (
           <Image source={welipaLogo} style={{ width: 39, height: 33 }} resizeMode="contain" accessible={false} />

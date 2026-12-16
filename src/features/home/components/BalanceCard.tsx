@@ -160,7 +160,7 @@ export function BalanceCard({
             ))
           : null}
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: compact ? 6 : 9.5, marginTop: 17, paddingRight: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: compact ? 6 : 9, marginTop: 17 }}>
           <Pill icon="paper-plane-outline" label={t('home.sendMoney')} onPress={onSend} compact={compact} />
           {onAdd ? <Pill icon="add-circle-outline" label={t('home.addMoney')} onPress={onAdd} compact={compact} /> : null}
           <Pill icon="ellipsis-horizontal" label={t('home.more')} onPress={onMore} compact={compact} />
@@ -192,17 +192,17 @@ function Pill({ icon, label, onPress, compact }: { icon: RawIconName; label: str
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: compact ? 7 : 10,
+        gap: compact ? 6 : 8,
         minHeight: 36,
-        paddingHorizontal: compact ? 10 : 13,
+        paddingHorizontal: compact ? 9 : 12,
         borderRadius: 999,
         backgroundColor: home.pillBg,
         borderWidth: 1,
         borderColor: home.pillBorder,
         opacity: pressed ? 0.8 : 1,
       })}>
-      <RawIcon name={icon} size={17} color={home.onCard} />
-      <AppText style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: home.onCard }} numberOfLines={1}>
+      <RawIcon name={icon} size={16} color={home.onCard} />
+      <AppText style={{ fontFamily: fonts.medium, fontSize: 11.5, lineHeight: 15, color: home.onCard }} numberOfLines={1}>
         {label}
       </AppText>
     </Pressable>

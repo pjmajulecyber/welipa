@@ -1,10 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import type { Account, Provider, Transfer } from '@/api/schemas';
-import { AppText, Button, Card, MoneyText, StatusBadge } from '@/components';
+import { AppText, MoneyText, StatusBadge } from '@/components';
 import { formatRelative } from '@/lib/dates';
 import { useTheme } from '@/theme';
+
+import { RawIcon } from './RawIcon';
 
 import { providerName } from '../../accounts/names';
 import { destinationName } from '../../transfers/names';
@@ -24,23 +26,54 @@ export function AttentionCard({
   onOpen: () => void;
 }) {
   const { t } = useTranslation();
-  const { colors, space } = useTheme();
+  const { colors, fonts, home } = useTheme();
   const p = presentStatus(transfer.status);
   const sourceProvider = providerName(providers.get(transfer.sourceProviderId));
   return (
-    <Card style={{ gap: space[3], borderColor: colors[TONE_BORDER[p.tone]], borderLeftWidth: 4 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: space[2], flexWrap: 'wrap' }}>
+    <View
+      style={{
+        gap: 8,
+        borderRadius: 12,
+        borderWidth: 1,
+        borderLeftWidth: 4,
+        borderColor: colors[TONE_BORDER[p.tone]],
+        backgroundColor: colors.surface,
+        paddingVertical: 12,
+        paddingLeft: 15,
+        paddingRight: 13,
+      }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <StatusBadge status={transfer.status} />
-        <AppText variant="meta" color="muted">
-          {formatRelative(transfer.createdAt, t)}
-        </AppText>
+        <AppText style={{ fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, color: home.meta }}>{formatRelative(transfer.createdAt, t)}</AppText>
       </View>
       <View>
-        <MoneyText amount={transfer.amount} currency={transfer.currency} />
-        <AppText color="muted">{t('home.transferTo', { name: destinationName(transfer, accounts, providers) })}</AppText>
+        <MoneyText amount={transfer.amount} currency={transfer.currency} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: home.amount }} />
+        <AppText style={{ fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, color: home.meta }}>
+          {t('home.transferTo', { name: destinationName(transfer, accounts, providers) })}
+        </AppText>
       </View>
-      <AppText>{t(statusLabelKey(transfer.status).hint, { provider: sourceProvider })}</AppText>
-      <Button variant="secondary" label={t('home.viewTransfer')} onPress={onOpen} />
-    </Card>
+      <AppText style={{ fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.5, color: home.name }}>
+        {t(statusLabelKey(transfer.status).hint, { provider: sourceProvider })}
+      </AppText>
+      <Pressable
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={t('home.viewTransfer')}
+        hitSlop={{ top: 7, bottom: 7 }}
+        style={({ pressed }) => ({
+          minHeight: 34,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 6,
+          borderRadius: 999,
+          borderWidth: 1,
+          borderColor: home.outlineBorder,
+          opacity: pressed ? 0.7 : 1,
+        })}>
+        <AppText style={{ fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 16, color: home.outlineInk }}>{t('home.viewTransfer')}</AppText>
+        <RawIcon name="arrow-forward" size={15} color={home.outlineInk} />
+      </Pressable>
+    </View>
   );
 }

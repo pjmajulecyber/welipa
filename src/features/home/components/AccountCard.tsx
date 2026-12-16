@@ -100,7 +100,7 @@ export function AccountCard({
       })}>
       <ProviderTile provider={provider} />
       <View style={{ flex: 1, minWidth: 0, gap: 2.5 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: stacked ? 'wrap' : 'nowrap', gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 6, rowGap: 3 }}>
           <AppText numberOfLines={1} style={{ flexShrink: 1, flexGrow: 1, fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 16, color: home.name }}>
             {name}
           </AppText>
