@@ -55,8 +55,9 @@ describe('ActivityScreen', () => {
 
 describe('receipt', () => {
   const base = {
-    id: 'tr-1', quoteId: 'q', idempotencyKey: 'k', sourceAccountId: 'a', sourceProviderId: 'mpesa-tz',
-    destination: { type: 'OWN_ACCOUNT', accountId: 'b', providerId: 'crdb-tz', maskedIdentifier: '•••• 4821', name: 'Asha', nameConfirmed: true },
+    id: 'tr-1', quoteId: 'q', idempotencyKey: 'k', sourceAccountId: 'a', sourceKind: 'ACCOUNT', sourceProviderId: 'mpesa-tz',
+    kind: 'TRANSFER', direction: 'OUT', sender: null,
+    destination: { type: 'OWN_ACCOUNT', accountId: 'b', providerId: 'crdb-tz', maskedIdentifier: '•••• 4821', name: 'Asha', nameConfirmed: true, merchant: null, paymentReference: null },
     amount: '50000', fee: '1000', total: '51000', currency: 'TZS', note: '<b>rent</b>', reference: 'WL123', providerReference: 'SL9',
     failureReason: null, failureCode: null, cancellable: false, disputable: true, authorization: null, timeline: [],
     createdAt: '2026-12-15T10:00:00Z', updatedAt: '2026-12-15T10:01:00Z',

@@ -53,17 +53,20 @@ describe('provider discovery', () => {
     await waitFor(() => expect(continueButton()).toBeEnabled());
   });
 
-  it('switches country to Kenya and lists popular Kenyan providers as coming soon', async () => {
+  it('switches country to Kenya: demo-backed providers can connect, the rest are coming soon', async () => {
     await renderDiscovery();
     await fireEvent.press(screen.getByRole('button', { name: 'Kenya' }));
     expect(await screen.findByText('Popular in Kenya')).toBeTruthy();
     expect(screen.getByText(nb('M-PESA Kenya'))).toBeTruthy();
     expect(screen.getByText('KCB Bank Kenya')).toBeTruthy();
+    expect(screen.getAllByText('Available in demo').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Coming soon').length).toBeGreaterThan(0);
-    // Coming soon can't be selected, so nothing can be continued.
-    await fireEvent.press(screen.getByRole('radio', { name: /^KCB Bank Kenya\./ }));
+    // NCBA is in the directory only: it can't be selected, so nothing can be continued.
+    await fireEvent.press(screen.getByRole('radio', { name: /^NCBA Bank Kenya\./ }));
     expect(useConnectDraft.getState().providerId).toBeNull();
     expect(continueButton()).toBeDisabled();
+    await fireEvent.press(screen.getByRole('radio', { name: /^KCB Bank Kenya\./ }));
+    expect(useConnectDraft.getState().providerId).toBe('kcb-ke');
   });
 
   it('View all shows the full Kenyan catalogue A–Z', async () => {

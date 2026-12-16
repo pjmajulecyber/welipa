@@ -7,10 +7,11 @@ import { Decimal } from 'decimal.js';
 
 export { Decimal };
 
-export type Currency = 'TZS' | 'KES' | 'UGX' | 'USD';
+export type Currency = 'TZS' | 'KES' | 'UGX' | 'RWF' | 'USD';
 
 /** Minor-unit digits shown to customers. TZS, UGX and KES are shown without decimals in this app. */
 const DISPLAY_DECIMALS: Record<string, number> = {
+  RWF: 0,
   TZS: 0,
   UGX: 0,
   KES: 0,

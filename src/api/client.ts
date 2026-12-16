@@ -4,6 +4,22 @@ import type {
   AccountVerification,
   AppNotification,
   AuthResult,
+  Beneficiary,
+  Card,
+  CardEnrollment,
+  CardPreferences,
+  PaymentOptions,
+  PaymentRequest,
+  PaymentRequestInput,
+  ReceiveDetails,
+  ResolvedQr,
+  SaveBeneficiaryRequest,
+  StatementRequest,
+  Wallet,
+  WalletEntry,
+  WalletLimits,
+  WalletStatement,
+  WelipaUser,
   Balance,
   ConnectAccountRequest,
   ConnectAccountResult,
@@ -94,6 +110,39 @@ export interface ApiClient {
   authorizeTransfer(id: string): Promise<Transfer>;
   cancelTransfer(id: string): Promise<Transfer>;
   disputeTransfer(id: string, req: DisputeRequest): Promise<Dispute>;
+
+  // Welipa Wallet (needs backend contract). Figures come from the backend and the licensed issuer only.
+  /** Null when the wallet isn't offered to this customer (404). */
+  getWallet(): Promise<Wallet | null>;
+  listWalletEntries(currency: string, cursor?: string): Promise<Page<WalletEntry>>;
+  getWalletLimits(): Promise<WalletLimits>;
+  createWalletStatement(req: StatementRequest): Promise<WalletStatement>;
+
+  // Recipients and receiving (needs backend contract)
+  /** Finds a Welipa customer by Welipa ID or E.164 phone. NOT_FOUND if none. */
+  lookupWelipaUser(handle: string): Promise<WelipaUser>;
+  /** Saved and recent recipients, most used first. */
+  listBeneficiaries(): Promise<Beneficiary[]>;
+  saveBeneficiary(req: SaveBeneficiaryRequest): Promise<Beneficiary>;
+  deleteBeneficiary(id: string): Promise<void>;
+  getReceiveDetails(): Promise<ReceiveDetails>;
+  createPaymentRequest(req: PaymentRequestInput): Promise<PaymentRequest>;
+
+  // QR and merchants (needs backend contract)
+  /** Verifies a scanned code and returns who would be paid. Errors: INVALID_DESTINATION (unknown / invalid), QUOTE_EXPIRED (dynamic code expired). */
+  resolveQr(payload: string): Promise<ResolvedQr>;
+  /** Only the sources this customer can use for this merchant and amount. */
+  getPaymentOptions(merchantId: string, amount: string, currency: string): Promise<PaymentOptions>;
+
+  // Cards (needs backend contract + card processor). The app never handles card numbers or CVV.
+  listCards(): Promise<Card[]>;
+  /** Starts the processor's hosted card form. */
+  startCardEnrollment(): Promise<CardEnrollment>;
+  getCardEnrollment(id: string): Promise<CardEnrollment>;
+  setDefaultCard(id: string): Promise<Card>;
+  removeCard(id: string): Promise<void>;
+  getCardPreferences(): Promise<CardPreferences>;
+  updateCardPreferences(prefs: Partial<CardPreferences>): Promise<CardPreferences>;
 
   // Needs backend contract
   listNotifications(): Promise<AppNotification[]>;

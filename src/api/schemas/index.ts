@@ -5,3 +5,5 @@ export * from './providers';
 export * from './accounts';
 export * from './transfers';
 export * from './extras';
+export * from './wallet';
+export * from './payments';

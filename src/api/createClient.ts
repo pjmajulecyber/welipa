@@ -9,6 +9,19 @@ import {
   AccountTransactionSchema,
   AccountVerificationSchema,
   ApiErrorBodySchema,
+  BeneficiarySchema,
+  CardEnrollmentSchema,
+  CardPreferencesSchema,
+  CardSchema,
+  PaymentOptionsSchema,
+  PaymentRequestSchema,
+  ReceiveDetailsSchema,
+  ResolvedQrSchema,
+  WalletEntrySchema,
+  WalletLimitsSchema,
+  WalletSchema,
+  WalletStatementSchema,
+  WelipaUserSchema,
   AuthResultSchema,
   BalanceSchema,
   ConnectAccountResultSchema,
@@ -154,6 +167,41 @@ export function createApiClient({ transport, tokens, onSessionExpired }: ClientO
     authorizeTransfer: (id) => send(TransferSchema, { method: 'POST', path: `/transfers/${enc(id)}/authorize` }),
     cancelTransfer: (id) => send(TransferSchema, { method: 'POST', path: `/transfers/${enc(id)}/cancel` }),
     disputeTransfer: (id, body) => send(DisputeSchema, { method: 'POST', path: `/transfers/${enc(id)}/dispute`, body }),
+
+    getWallet: async () => {
+      try {
+        return await send(WalletSchema, { method: 'GET', path: '/wallet' });
+      } catch (e) {
+        if (e instanceof ApiError && e.code === 'NOT_FOUND') return null;
+        throw e;
+      }
+    },
+    listWalletEntries: (currency, cursor) => send(paginated(WalletEntrySchema), { method: 'GET', path: '/wallet/entries', query: { currency, cursor } }),
+    getWalletLimits: () => send(WalletLimitsSchema, { method: 'GET', path: '/wallet/limits' }),
+    createWalletStatement: (body) => send(WalletStatementSchema, { method: 'POST', path: '/wallet/statements', body }),
+
+    lookupWelipaUser: (handle) => send(WelipaUserSchema, { method: 'GET', path: '/recipients/lookup', query: { handle } }),
+    listBeneficiaries: () => send(z.array(BeneficiarySchema), { method: 'GET', path: '/beneficiaries' }),
+    saveBeneficiary: (body) => send(BeneficiarySchema, { method: 'POST', path: '/beneficiaries', body }),
+    deleteBeneficiary: async (id) => {
+      await send(Empty, { method: 'DELETE', path: `/beneficiaries/${enc(id)}` });
+    },
+    getReceiveDetails: () => send(ReceiveDetailsSchema, { method: 'GET', path: '/me/receive' }),
+    createPaymentRequest: (body) => send(PaymentRequestSchema, { method: 'POST', path: '/payment-requests', body }),
+
+    resolveQr: (payload) => send(ResolvedQrSchema, { method: 'POST', path: '/qr/resolve', body: { payload } }),
+    getPaymentOptions: (merchantId, amount, currency) =>
+      send(PaymentOptionsSchema, { method: 'GET', path: `/merchants/${enc(merchantId)}/payment-options`, query: { amount, currency } }),
+
+    listCards: () => send(z.array(CardSchema), { method: 'GET', path: '/cards' }),
+    startCardEnrollment: () => send(CardEnrollmentSchema, { method: 'POST', path: '/cards/enrollments' }),
+    getCardEnrollment: (id) => send(CardEnrollmentSchema, { method: 'GET', path: `/cards/enrollments/${enc(id)}` }),
+    setDefaultCard: (id) => send(CardSchema, { method: 'POST', path: `/cards/${enc(id)}/default` }),
+    removeCard: async (id) => {
+      await send(Empty, { method: 'DELETE', path: `/cards/${enc(id)}` });
+    },
+    getCardPreferences: () => send(CardPreferencesSchema, { method: 'GET', path: '/cards/preferences' }),
+    updateCardPreferences: (body) => send(CardPreferencesSchema, { method: 'PATCH', path: '/cards/preferences', body }),
 
     listNotifications: () => send(z.array(NotificationSchema), { method: 'GET', path: '/notifications' }),
     markNotificationRead: async (id) => {

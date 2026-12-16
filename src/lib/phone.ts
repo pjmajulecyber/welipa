@@ -16,7 +16,8 @@ export const COUNTRIES: Record<CountryCode, CountryInfo> = {
   UG: { code: 'UG', dialCode: '+256', nsnLength: 9, mobilePrefixes: ['7'], example: '0772 123 456' },
 };
 
-export const DEFAULT_COUNTRY: CountryCode = 'TZ';
+/** Kenya is the first pilot market (see src/config/market.ts). */
+export const DEFAULT_COUNTRY: CountryCode = 'KE';
 
 /**
  * Normalises local or international input to E.164 for the given country.

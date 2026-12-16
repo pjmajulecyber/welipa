@@ -622,7 +622,9 @@
       "USSD_PUSH": "{{provider}} will show a prompt on your phone. Enter your {{provider}} PIN there, never in Welipa.",
       "APP_PROMPT": "Open the {{provider}} app and approve the payment there.",
       "BANK_OTP": "{{provider}} will send you a code. Approve the payment in {{provider}}'s own app or USSD menu.",
-      "NONE": "No approval is needed."
+      "NONE": "No approval is needed.",
+      "IN_APP": "Confirm with your Welipa passcode or fingerprint. The money moves from your Welipa Wallet once you confirm.",
+      "CARD_3DS": "Your card issuer may ask you to confirm on their page or in their app. Welipa never asks for your card PIN."
     },
     "sendPrompt": "Send the prompt to my phone",
     "promptSent": "Prompt sent. Approve it on your phone.",

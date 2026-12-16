@@ -5,7 +5,12 @@ import {
   type Account,
   type Balance,
   ConnectAccountRequestSchema,
+  CardPreferencesSchema,
   CreateTransferRequestSchema,
+  PaymentRequestInputSchema,
+  QrResolveRequestSchema,
+  SaveBeneficiaryRequestSchema,
+  StatementRequestSchema,
   DisputeRequestSchema,
   ProviderRequestInputSchema,
   KycDocumentUploadSchema,
@@ -24,14 +29,19 @@ import {
 } from '../schemas';
 import type { Transport, TransportRequest, TransportResponse } from '../transport';
 import { loadDb, type MockDb, type MockTransfer, scheduleSave } from './db';
+import { HttpError, nanoid, ok, parse } from './http';
 import { advance, anchor, scriptFor } from './engine';
-import { buildSeed } from './seed';
+import { buildQuote, findMerchant, findUser, maskedPhoneOf, merchantSummary, paymentOptions, publicBeneficiary, rememberRecipient, resolveDestination, sourceProviderOf, walletLimits } from './payments';
+import { buildSeed, emptyWallet } from './seed';
+import { describeTransfer, publicWallet, syncLedger, walletIdFor } from './wallet';
+import { parseEmvQr } from '@/lib/qr/emv';
+import { parseWelipaQr, personQr } from '@/lib/qr/welipa';
 import {
   CONNECTION_METHODS,
-  corridorFee,
-  CORRIDORS,
+  DEMO_QR_GUID,
+  MERCHANTS,
+  WELIPA_USERS,
   destinationExists,
-  lookupName,
   MOCK_OTP,
   PROVIDER_CAPABILITIES,
   providerCapabilities,
@@ -54,26 +64,6 @@ const ACCESS_TTL = 15 * 60_000;
 const QUOTE_TTL = 120_000;
 const QUOTE_TTL_SHORT = 15_000;
 const AUTH_TTL = 5 * 60_000;
-
-class HttpError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message?: string,
-    readonly details?: Record<string, unknown>,
-  ) {
-    super(message ?? code);
-  }
-}
-
-const ok = (body: unknown, status = 200): TransportResponse => ({ status, body });
-const nanoid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-
-function parse<T>(schema: { safeParse(v: unknown): { success: true; data: T } | { success: false } }, body: unknown): T {
-  const r = schema.safeParse(body);
-  if (!r.success) throw new HttpError(422, 'VALIDATION', 'Invalid request');
-  return r.data;
-}
 
 function issueTokens(sessionId: string, now: number): Tokens {
   const exp = now + ACCESS_TTL;
@@ -182,7 +172,10 @@ function notifyTransfer(db: MockDb, t: MockTransfer, before: string, now: number
 function advanceAndNotify(db: MockDb, t: MockTransfer, now: number): boolean {
   const before = t.status;
   const changed = advance(t, now);
-  if (changed) notifyTransfer(db, t, before, now);
+  if (changed) {
+    notifyTransfer(db, t, before, now);
+    syncLedger(db, t, describeTransfer);
+  }
   return changed;
 }
 
@@ -234,6 +227,9 @@ route('POST', '/auth/verify-phone', ({ db, req, now }) => {
     // The mock serves one customer at a time: a new number starts with empty data.
     const fresh = buildSeed('empty', now, db.scenario);
     Object.assign(db, { kyc: fresh.kyc, accounts: [], balances: {}, accountTransactions: {}, transfers: [], idempotency: {}, quotes: {}, disputes: [], notifications: [], devices: [], sessions: [] });
+    // A new customer's wallet exists but can't be used until identity is verified.
+    const market = db.user.country === 'KE' ? 'KE' : 'TZ';
+    Object.assign(db, { market, welipaId: null, wallet: emptyWallet(market), walletEntries: [], beneficiaries: [], paymentRequests: [], qrs: {}, cards: [], cardEnrollments: [] });
   }
   const sessionId = nanoid();
   db.sessions.push(sessionId);
@@ -297,6 +293,7 @@ function kycTick(db: MockDb, now: number) {
         db.kyc = { ...k, status: 'REJECTED', decidedAt: new Date(now).toISOString(), rejectionReason: 'The photo of your ID was blurred, so we could not read your name. Please take a new photo in good light.' };
       } else {
         db.kyc = { ...k, status: 'APPROVED', decidedAt: new Date(now).toISOString(), rejectionReason: null };
+        if (db.wallet) db.wallet = { ...db.wallet, status: 'ACTIVE', tier: 'FULL' };
       }
       scheduleSave();
     } else if (elapsed > 5_000 && k.status === 'SUBMITTED') {
@@ -453,60 +450,49 @@ route('POST', '/accounts/{id}/verify', ({ db, req, params, now }) => {
 
 // ---------- Transfers ----------
 
-function quoteFingerprint(sourceAccountId: string, providerId: string, identifier: string, amount: string) {
-  return `${sourceAccountId}|${providerId}|${identifier}|${amount}`;
+function quoteFingerprint(q: { sourceKind: string; sourceAccountId: string; destination: { providerId: string }; identifier: string; amount: string }) {
+  return `${q.sourceKind}|${q.sourceAccountId}|${q.destination.providerId}|${q.identifier}|${q.amount}`;
 }
 
 route('POST', '/transfers/quote', ({ db, req, now }) => {
   const body = parse(QuoteRequestSchema, req.body);
   if (db.kyc.status !== 'APPROVED') throw new HttpError(403, 'KYC_REQUIRED');
-  const source = findAccount(db, body.sourceAccountId);
-  const destAccount = body.destination.type === 'OWN_ACCOUNT' ? findAccount(db, body.destination.accountId) : null;
-  const destProviderId = destAccount ? destAccount.providerId : body.destination.type === 'RECIPIENT' ? body.destination.providerId : '';
-  const identifier = destAccount ? destAccount.maskedIdentifier : body.destination.type === 'RECIPIENT' ? body.destination.identifier : '';
-
-  const sendCaps = ['WALLET_TO_WALLET', 'WALLET_TO_BANK', 'BANK_TO_WALLET', 'BANK_TO_BANK'];
-  if (!source.capabilities.some((c) => sendCaps.includes(c))) throw new HttpError(403, 'CAPABILITY_MISSING');
-  if (!(CORRIDORS[source.providerId] ?? []).includes(destProviderId)) throw new HttpError(422, 'CORRIDOR_UNAVAILABLE');
-  if (db.scenario === 'provider_unavailable') throw new HttpError(503, 'PROVIDER_UNAVAILABLE', 'M-Pesa is not responding');
-  if (body.currency !== source.currency) throw new HttpError(422, 'VALIDATION', 'Currency mismatch');
-  if (!destAccount && (db.scenario === 'invalid_destination' || !destinationExists(identifier))) {
-    throw new HttpError(422, 'INVALID_DESTINATION', 'The destination account was not found');
-  }
-  const amount = new Decimal(body.amount);
-  const limits = providerCapabilities(source.providerId).limits[0];
-  if (limits && (amount.lt(limits.min) || amount.gt(limits.max))) {
-    throw new HttpError(422, 'LIMIT_EXCEEDED', undefined, { min: limits.min, max: limits.max });
-  }
-  const fp = quoteFingerprint(source.id, destProviderId, identifier, amount.toFixed(0));
+  const built = buildQuote(db, body, now);
+  const fp = quoteFingerprint(built);
   // In "quote_expired" a second quote for the same transfer costs more, to show the change on Review.
   const requote = Object.values(db.quotes).some((q) => q.fingerprint === fp);
-  const fee = corridorFee(amount.toNumber()) + (db.scenario === 'quote_expired' && requote ? 500 : 0);
-  const name = destAccount ? (destAccount.holderName ?? null) : db.scenario === 'invalid_destination' ? null : lookupName(identifier);
+  const bump = db.scenario === 'quote_expired' && requote ? 500 : 0;
   const id = `q-${nanoid()}`;
   const ttl = db.scenario === 'quote_expired' && !requote ? QUOTE_TTL_SHORT : QUOTE_TTL;
+  const { identifier, original, ...rest } = built;
   const quote = {
+    ...rest,
+    fee: new Decimal(rest.fee).plus(bump).toFixed(0),
+    feeLines: bump ? [...rest.feeLines, { code: 'PROVIDER_FEE' as const, amount: String(bump) }] : rest.feeLines,
+    total: new Decimal(rest.total).plus(bump).toFixed(0),
     id,
-    sourceAccountId: source.id,
-    destination: {
-      type: body.destination.type,
-      accountId: destAccount?.id ?? null,
-      providerId: destProviderId,
-      maskedIdentifier: destAccount ? destAccount.maskedIdentifier : `•••• ${identifier.slice(-4)}`,
-      name,
-      nameConfirmed: name !== null,
-    },
-    amount: amount.toFixed(0),
-    fee: String(fee),
-    total: amount.plus(fee).toFixed(0),
-    currency: source.currency,
-    route: `${PROVIDERS.find((p) => p.id === source.providerId)?.name ?? ''} → ${PROVIDERS.find((p) => p.id === destProviderId)?.name ?? ''}`,
     expiresAt: new Date(now + ttl).toISOString(),
     createdAt: new Date(now).toISOString(),
   };
-  db.quotes[id] = { ...quote, fingerprint: fp };
+  db.quotes[id] = { ...quote, fingerprint: fp, identifier, original };
   return ok(quote);
 });
+
+/** Wallet and card payments settle quickly unless a scenario says otherwise. */
+function scriptForSource(db: MockDb, sourceKind: string) {
+  const slow = ['timeout_then_success', 'timeout_then_failed', 'reversal', 'insufficient_funds', 'authorization_expired'];
+  if (sourceKind === 'ACCOUNT' || slow.includes(db.scenario)) return scriptFor(db.scenario);
+  return [
+    { status: 'PROCESSING', atMs: 1_000, note: null },
+    { status: 'SUCCESSFUL', atMs: 3_000, note: null },
+  ];
+}
+
+function authorizationMethod(db: MockDb, sourceKind: string, sourceId: string): NonNullable<Transfer['authorization']>['method'] {
+  if (sourceKind === 'WALLET') return 'IN_APP';
+  if (sourceKind === 'CARD') return 'CARD_3DS';
+  return providerCapabilities(sourceProviderOf(db, 'ACCOUNT', sourceId)).authorizationMethod;
+}
 
 route('POST', '/transfers', ({ db, req, now }) => {
   const key = req.headers?.['Idempotency-Key'];
@@ -522,14 +508,17 @@ route('POST', '/transfers', ({ db, req, now }) => {
   if (Date.parse(quote.expiresAt) <= now) throw new HttpError(409, 'QUOTE_EXPIRED');
   const id = `tr-${nanoid()}`;
   const nowIso = new Date(now).toISOString();
-  const source = findAccount(db, quote.sourceAccountId);
   const t: MockTransfer = {
     id,
     status: 'AWAITING_AUTHORIZATION',
     quoteId: quote.id,
     idempotencyKey: key,
     sourceAccountId: quote.sourceAccountId,
-    sourceProviderId: source.providerId,
+    sourceKind: quote.sourceKind,
+    sourceProviderId: sourceProviderOf(db, quote.sourceKind, quote.sourceAccountId),
+    kind: quote.kind,
+    direction: 'OUT',
+    sender: null,
     destination: quote.destination,
     amount: quote.amount,
     fee: quote.fee,
@@ -542,18 +531,19 @@ route('POST', '/transfers', ({ db, req, now }) => {
     failureCode: null,
     cancellable: true,
     disputable: false,
-    authorization: { method: providerCapabilities(source.providerId).authorizationMethod, expiresAt: new Date(now + AUTH_TTL).toISOString() },
+    authorization: { method: authorizationMethod(db, quote.sourceKind, quote.sourceAccountId), expiresAt: new Date(now + AUTH_TTL).toISOString() },
     timeline: [
       { status: 'CREATED', at: nowIso, note: null },
       { status: 'AWAITING_AUTHORIZATION', at: nowIso, note: null },
     ],
     createdAt: nowIso,
     updatedAt: nowIso,
-    script: scriptFor(db.scenario),
+    script: scriptForSource(db, quote.sourceKind),
     scriptAnchored: false,
   };
   db.transfers.unshift(t);
   db.idempotency[key] = id;
+  rememberRecipient(db, quote, now);
   delete db.quotes[quote.id];
   if (db.scenario === 'timeout_then_success' || db.scenario === 'timeout_then_failed') {
     // The transfer was created, but the reply is "lost": the app must show Checking and retry
@@ -573,12 +563,17 @@ route('GET', '/transfers', ({ db, req, now }) => {
     const set = new Set(String(q.status).split(','));
     items = items.filter((t) => set.has(t.status));
   }
+  if (q.kind) {
+    const kinds = new Set(String(q.kind).split(','));
+    items = items.filter((t) => kinds.has(t.kind));
+  }
+  if (q.direction) items = items.filter((t) => t.direction === q.direction);
   if (q.from) items = items.filter((t) => t.createdAt >= String(q.from));
   if (q.to) items = items.filter((t) => t.createdAt <= String(q.to));
   if (q.q) {
     const needle = String(q.q).toLowerCase();
     items = items.filter((t) =>
-      [t.reference, t.providerReference ?? '', t.destination.name ?? '', t.amount, t.note ?? ''].some((s) => s.toLowerCase().includes(needle)),
+      [t.reference, t.providerReference ?? '', t.destination.name ?? '', t.sender?.name ?? '', t.amount, t.note ?? ''].some((s) => s.toLowerCase().includes(needle)),
     );
   }
   items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -638,6 +633,219 @@ function sessionFrom(req: TransportRequest): string | null {
   const m = /^Bearer mock-at\.([^.]+)\.(\d+)$/.exec(auth);
   return m ? (m[1] ?? null) : null;
 }
+
+
+// ---------- Wallet ----------
+
+function requireWallet(db: MockDb) {
+  if (!db.wallet) throw new HttpError(404, 'NOT_FOUND', 'Wallet not offered');
+  return db.wallet;
+}
+
+route('GET', '/wallet', ({ db, now }) => {
+  db.transfers.forEach((t) => advanceAndNotify(db, t, now));
+  requireWallet(db);
+  return ok(publicWallet(db, now));
+});
+
+route('GET', '/wallet/entries', ({ db, req, now }) => {
+  db.transfers.forEach((t) => advanceAndNotify(db, t, now));
+  const w = requireWallet(db);
+  const currency = String(req.query?.currency ?? w.accounts[0]?.currency ?? '');
+  const walletId = walletIdFor(db, currency);
+  const items = db.walletEntries.filter((e) => e.walletId === walletId && e.status !== 'RELEASED').sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const start = req.query?.cursor ? Number(req.query.cursor) : 0;
+  const page = items.slice(start, start + 30);
+  return ok({ items: page, nextCursor: start + 30 < items.length ? String(start + 30) : null });
+});
+
+route('GET', '/wallet/limits', ({ db, now }) => {
+  const w = requireWallet(db);
+  const currency = w.accounts[0]?.currency ?? 'KES';
+  return ok({ tier: w.tier, limits: walletLimits(db, currency, now), nextTier: w.tier === 'BASIC' ? 'FULL' : null });
+});
+
+route('POST', '/wallet/statements', ({ db, req, now }) => {
+  const w = requireWallet(db);
+  const body = parse(StatementRequestSchema, req.body);
+  const acc = w.accounts.find((a) => a.currency === body.currency);
+  if (!acc) throw new HttpError(404, 'NOT_FOUND');
+  const posted = db.walletEntries.filter((e) => e.walletId === acc.walletId && e.status === 'POSTED');
+  const sumUntil = (iso: string) =>
+    posted.filter((e) => e.createdAt < iso).reduce((s, e) => (e.direction === 'IN' ? s.plus(e.amount) : s.minus(e.amount)), new Decimal(acc.opening));
+  const entries = posted.filter((e) => e.createdAt >= body.from && e.createdAt <= body.to).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const opening = sumUntil(body.from);
+  const closing = entries.reduce((s, e) => (e.direction === 'IN' ? s.plus(e.amount) : s.minus(e.amount)), opening);
+  return ok({
+    id: `st-${nanoid()}`,
+    issuer: w.issuer,
+    holderName: [db.user?.firstName, db.user?.lastName].filter(Boolean).join(' ') || null,
+    walletId: acc.walletId,
+    currency: acc.currency,
+    from: body.from,
+    to: body.to,
+    opening: opening.toFixed(0),
+    closing: closing.toFixed(0),
+    entries,
+    generatedAt: new Date(now).toISOString(),
+  });
+});
+
+// ---------- Recipients and receiving ----------
+
+route('GET', '/recipients/lookup', ({ db, req }) => {
+  const u = findUser(String(req.query?.handle ?? ''), db);
+  if (!u) throw new HttpError(404, 'NOT_FOUND', 'No Welipa customer found');
+  return ok({ welipaId: u.welipaId, name: u.name, maskedPhone: maskedPhoneOf(u.phone) });
+});
+
+route('GET', '/beneficiaries', ({ db }) =>
+  ok(db.beneficiaries.slice().sort((a, b) => Number(b.saved) - Number(a.saved) || b.timesUsed - a.timesUsed).map(publicBeneficiary)),
+);
+
+route('POST', '/beneficiaries', ({ db, req, now }) => {
+  const body = parse(SaveBeneficiaryRequestSchema, req.body);
+  if (body.destination.type !== 'RECIPIENT' && body.destination.type !== 'WELIPA_USER' && body.destination.type !== 'BENEFICIARY') throw new HttpError(422, 'VALIDATION');
+  if (body.destination.type === 'BENEFICIARY') {
+    const id = body.destination.beneficiaryId;
+    const b = db.beneficiaries.find((x) => x.id === id);
+    if (!b) throw new HttpError(404, 'NOT_FOUND');
+    b.saved = true;
+    if (body.name) b.name = body.name;
+    return ok(publicBeneficiary(b), 201);
+  }
+  const r = resolveDestination(db, body.destination, false);
+  rememberRecipient(db, { destination: r.dest, identifier: r.identifier, original: r.original }, now);
+  const b = db.beneficiaries.find((x) => x.providerId === r.dest.providerId && x.identifier === r.identifier);
+  if (!b) throw new HttpError(500, 'SERVER_ERROR');
+  b.saved = true;
+  b.timesUsed = Math.max(0, b.timesUsed - 1);
+  if (body.name) b.name = body.name;
+  return ok(publicBeneficiary(b), 201);
+});
+
+route('DELETE', '/beneficiaries/{id}', ({ db, params }) => {
+  db.beneficiaries = db.beneficiaries.filter((b) => b.id !== params[0]);
+  return ok({});
+});
+
+function ensureWelipaId(db: MockDb): string {
+  if (!db.welipaId) db.welipaId = `WLP-${nanoid().slice(0, 4).toUpperCase()}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+  return db.welipaId;
+}
+
+route('GET', '/me/receive', ({ db }) => {
+  if (!db.user) throw new HttpError(404, 'NOT_FOUND');
+  const welipaId = ensureWelipaId(db);
+  const currency = db.wallet?.accounts[0]?.currency ?? (db.user.country === 'KE' ? 'KES' : 'TZS');
+  return ok({ welipaId, name: [db.user.firstName, db.user.lastName].filter(Boolean).join(' ') || null, maskedPhone: maskedPhoneOf(db.user.phone), currency, qrPayload: personQr(welipaId) });
+});
+
+route('POST', '/payment-requests', ({ db, req, now }) => {
+  const body = parse(PaymentRequestInputSchema, req.body);
+  if (new Decimal(body.amount).lte(0)) throw new HttpError(422, 'VALIDATION');
+  const welipaId = ensureWelipaId(db);
+  const id = `pr-${nanoid()}`;
+  const pr = {
+    ...body,
+    id,
+    welipaId,
+    qrPayload: personQr(welipaId, { amount: body.amount, currency: body.currency, requestId: id }),
+    shareUrl: null,
+    status: 'OPEN' as const,
+    expiresAt: new Date(now + 7 * 86_400_000).toISOString(),
+    createdAt: new Date(now).toISOString(),
+  };
+  db.paymentRequests.unshift(pr);
+  return ok(pr, 201);
+});
+
+// ---------- QR and merchants ----------
+
+route('POST', '/qr/resolve', ({ db, req, now }) => {
+  const { payload } = parse(QrResolveRequestSchema, req.body);
+  const qrId = `qr-${nanoid()}`;
+  const w = parseWelipaQr(payload);
+  if (w?.kind === 'PERSON') {
+    const u = WELIPA_USERS.find((x) => x.welipaId === w.welipaId);
+    if (!u || u.welipaId === db.welipaId) throw new HttpError(422, 'INVALID_DESTINATION', 'This code does not belong to a Welipa customer you can pay');
+    const currency = w.currency ?? (u.country === 'KE' ? 'KES' : 'TZS');
+    return ok({ type: 'PERSON', qrId, format: 'WELIPA', person: { welipaId: u.welipaId, name: u.name, maskedPhone: maskedPhoneOf(u.phone) }, amount: w.amount, currency, paymentRequestId: w.requestId, note: null });
+  }
+  let merchantId: string | null = null;
+  let amount: string | null = null;
+  let reference: string | null = null;
+  let dynamic = false;
+  let format: 'WELIPA' | 'KE_QR' | 'EMVCO' = 'WELIPA';
+  if (w?.kind === 'MERCHANT') {
+    merchantId = w.merchantId;
+    amount = w.amount;
+    reference = w.reference;
+    dynamic = w.amount !== null;
+  } else {
+    const e = parseEmvQr(payload);
+    if (!e.ok) throw new HttpError(422, 'VALIDATION', e.error === 'NOT_EMV' ? 'Not a payment code' : 'This code is damaged');
+    const acct = e.qr.accounts.find((a) => a.guid === DEMO_QR_GUID) ?? e.qr.accounts[0];
+    merchantId = MERCHANTS.find((m) => m.tillNumber === acct?.account)?.id ?? null;
+    amount = e.qr.amount;
+    reference = e.qr.reference;
+    dynamic = e.qr.dynamic;
+    format = e.qr.country === 'KE' ? 'KE_QR' : 'EMVCO';
+  }
+  const m = MERCHANTS.find((x) => x.id === merchantId);
+  if (!m) throw new HttpError(422, 'INVALID_DESTINATION', 'We could not verify this merchant');
+  const expiresAt = dynamic ? new Date(now + 15 * 60_000).toISOString() : null;
+  db.qrs[qrId] = { merchantId: m.id, amount, currency: m.currency, reference, expiresAt };
+  return ok({ type: 'MERCHANT', qrId, format, dynamic, merchant: { ...merchantSummary(m), city: m.city, country: m.country }, amount, currency: m.currency, reference, expiresAt });
+});
+
+route('GET', '/merchants/{id}/payment-options', ({ db, params, req, now }) => {
+  const m = findMerchant(params[0] as string);
+  const amount = String(req.query?.amount ?? '0');
+  const currency = String(req.query?.currency ?? m.currency);
+  if (!/^\d+(\.\d+)?$/.test(amount)) throw new HttpError(422, 'VALIDATION');
+  return ok({ merchantId: m.id, currency, options: paymentOptions(db, m, amount, currency, now) });
+});
+
+// ---------- Cards (simulated card processor) ----------
+
+route('GET', '/cards', ({ db }) => ok(db.cards));
+
+route('POST', '/cards/enrollments', ({ db, now }) => {
+  const id = `ce-${nanoid()}`;
+  const e = { id, status: 'PENDING' as const, hostedUrl: `welipa-demo-processor://enroll/${id}`, processor: 'Demo card processor', expiresAt: new Date(now + 15 * 60_000).toISOString(), card: null, failureReason: null };
+  db.cardEnrollments.unshift(e);
+  return ok(e, 201);
+});
+
+route('GET', '/cards/enrollments/{id}', ({ db, params, now }) => {
+  const e = db.cardEnrollments.find((x) => x.id === params[0]);
+  if (!e) throw new HttpError(404, 'NOT_FOUND');
+  if (e.status === 'PENDING' && Date.parse(e.expiresAt) <= now) e.status = 'EXPIRED';
+  return ok(e);
+});
+
+route('POST', '/cards/{id}/default', ({ db, params }) => {
+  const card = db.cards.find((c) => c.id === params[0]);
+  if (!card) throw new HttpError(404, 'NOT_FOUND');
+  db.cards.forEach((c) => (c.isDefault = c.id === card.id));
+  return ok(card);
+});
+
+route('DELETE', '/cards/{id}', ({ db, params }) => {
+  const card = db.cards.find((c) => c.id === params[0]);
+  if (!card) throw new HttpError(404, 'NOT_FOUND');
+  db.cards = db.cards.filter((c) => c.id !== card.id);
+  if (card.isDefault && db.cards[0]) db.cards[0].isDefault = true;
+  return ok({});
+});
+
+route('GET', '/cards/preferences', ({ db }) => ok(db.cardPreferences));
+route('PATCH', '/cards/preferences', ({ db, req }) => {
+  const body = parse(CardPreferencesSchema.partial(), req.body);
+  db.cardPreferences = { ...db.cardPreferences, ...body };
+  return ok(db.cardPreferences);
+});
 
 function authenticate(db: MockDb, req: TransportRequest, now: number) {
   if (db.scenario === 'session_expired') throw new HttpError(401, 'SESSION_EXPIRED');

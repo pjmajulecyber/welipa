@@ -622,7 +622,9 @@
       "USSD_PUSH": "{{provider}} itaonyesha ujumbe kwenye simu yako. Weka PIN yako ya {{provider}} hapo, kamwe si ndani ya Welipa.",
       "APP_PROMPT": "Fungua programu ya {{provider}} na uidhinishe malipo hapo.",
       "BANK_OTP": "{{provider}} itakutumia namba. Idhinisha malipo kwenye programu au menyu ya USSD ya {{provider}}.",
-      "NONE": "Hakuna idhini inayohitajika."
+      "NONE": "Hakuna idhini inayohitajika.",
+      "IN_APP": "Thibitisha kwa nambari yako ya siri ya Welipa au alama ya kidole. Pesa zitatoka kwenye Welipa Wallet yako ukishathibitisha.",
+      "CARD_3DS": "Mtoaji wa kadi yako anaweza kukuomba uthibitishe kwenye ukurasa au programu yake. Welipa haitakuuliza PIN ya kadi yako."
     },
     "sendPrompt": "Tuma ujumbe wa idhini kwenye simu yangu",
     "promptSent": "Ujumbe umetumwa. Idhinisha kwenye simu yako.",
