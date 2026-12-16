@@ -106,10 +106,8 @@ function RootNavigator() {
           <Stack.Screen name="cards/[id]" />
           <Stack.Screen name="cards/preferences" />
           <Stack.Screen name="providers/[id]" />
-          <Stack.Screen name="profile/devices" />
           <Stack.Screen name="profile/limits" />
           <Stack.Screen name="profile/privacy" />
-          <Stack.Screen name="profile/confirm" />
           <Stack.Screen name="accounts/connect/index" />
           <Stack.Screen name="accounts/connect/details" />
           <Stack.Screen name="accounts/connect/consent" />

@@ -201,11 +201,11 @@ export function usePendingSubmission() {
 }
 
 /** Paged transfer history for Activity (server-side search; status groups filtered here). */
-export function useTransferHistory(q: string) {
+export function useTransferHistory(q: string, filter: TransferFilter = {}) {
   const api = useApi();
   return useInfiniteQuery({
-    queryKey: [...qk.transfersAll, 'history', q],
-    queryFn: ({ pageParam }) => api.listTransfers({ limit: 20, ...(q ? { q } : {}), ...(pageParam ? { cursor: pageParam } : {}) }),
+    queryKey: [...qk.transfersAll, 'history', q, filter],
+    queryFn: ({ pageParam }) => api.listTransfers({ limit: 20, ...filter, ...(q ? { q } : {}), ...(pageParam ? { cursor: pageParam } : {}) }),
     initialPageParam: '' as string,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     refetchInterval: (query) => (query.state.data?.pages.some((p) => p.items.some((t) => !presentStatus(t.status).terminal)) ? 15_000 : false),

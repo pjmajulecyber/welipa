@@ -684,11 +684,11 @@
     "title": "Miamala",
     "search": "Tafuta kwa jina, kumbukumbu au kiasi",
     "filter": {
-      "all": "Zote",
-      "inProgress": "Zinaendelea",
-      "checking": "Tunaangalia",
-      "completed": "Zimekamilika",
-      "notCompleted": "Hazikukamilika"
+      "all": "Hali yoyote",
+      "inProgress": "Inasubiri au inashughulikiwa",
+      "checking": "Inakaguliwa",
+      "completed": "Imefanikiwa",
+      "notCompleted": "Imeshindikana au imeisha muda"
     },
     "emptyTitle": "Bado hakuna miamala",
     "emptyBody": "Miamala unayotuma kupitia Welipa itaonekana hapa.",
@@ -696,8 +696,8 @@
     "clearFilters": "Futa utafutaji na vichujio",
     "loadError": "Hatukuweza kupakia shughuli zako. Hakuna pesa iliyohamishwa.",
     "loadMore": "Onyesha zaidi",
-    "count_one": "Muamala {{count}}",
-    "count_other": "Miamala {{count}}",
+    "count_one": "Malipo {{count}}",
+    "count_other": "Malipo {{count}}",
     "receipt": "Shiriki risiti",
     "receiptOnlyCompleted": "Risiti inapatikana muamala ukishakamilika.",
     "report": "Ripoti tatizo",
@@ -709,6 +709,42 @@
       "WALLET_WITHDRAWAL": "Kutoa pesa kwenye pochi",
       "RECEIVED": "Pesa zilizopokelewa",
       "REFUND": "Marejesho"
+    },
+    "row": {
+      "received": "Kutoka kwa {{name}}",
+      "refund": "Marejesho kutoka {{name}}",
+      "paid": "Umemlipa {{name}}",
+      "topUp": "Imeongezwa kwenye Welipa Wallet",
+      "withdraw": "Umetoa kwenda {{name}}"
+    },
+    "categoryLabel": "Aina",
+    "periodLabel": "Tarehe",
+    "statusLabel": "Hali",
+    "category": {
+      "all": "Zote",
+      "sent": "Zilizotumwa",
+      "received": "Zilizopokelewa",
+      "merchant": "Wafanyabiashara",
+      "mobileMoney": "Pesa za simu",
+      "bank": "Benki",
+      "card": "Kadi",
+      "walletFunding": "Kuongeza pochi",
+      "withdrawals": "Kutoa pesa",
+      "refunds": "Marejesho"
+    },
+    "period": {
+      "any": "Wakati wowote",
+      "week": "Siku 7 zilizopita",
+      "month": "Mwezi huu",
+      "quarter": "Miezi 3 iliyopita"
+    },
+    "export": {
+      "button": "Hamisha",
+      "title": "Taarifa ya shughuli za Welipa",
+      "generated": "Imetengenezwa {{date}}",
+      "truncated": "Taarifa hii inaonyesha malipo 500 ya karibuni. Chagua kipindi kifupi kuona mengine.",
+      "footer": "Malipo yaliyoandikwa Imefanikiwa pekee ndiyo yalihamisha pesa. Taarifa za watoa huduma wako ndizo rekodi rasmi za akaunti zako.",
+      "error": "Hatukuweza kutengeneza taarifa. Tafadhali jaribu tena."
     }
   },
   "receipt": {
@@ -811,7 +847,22 @@
     "emailInvalid": "Weka barua pepe sahihi au uache wazi.",
     "saved": "Taarifa zimehifadhiwa.",
     "nameLocked": "Jina lako linalingana na kitambulisho chako kilichothibitishwa, kwa hiyo haliwezi kubadilishwa hapa.",
-    "emailLine": "Barua pepe: {{email}}"
+    "emailLine": "Barua pepe: {{email}}",
+    "money": "Akaunti na pesa",
+    "linkedAccounts": "Akaunti zilizounganishwa",
+    "linkedCount_one": "Akaunti {{count}}",
+    "linkedCount_other": "Akaunti {{count}}",
+    "connectedProviders": "Watoa huduma waliounganishwa",
+    "noProviders": "Bado hakuna. Tafuta wako kwenye orodha.",
+    "cardCount_one": "Kadi {{count}}",
+    "cardCount_other": "Kadi {{count}}",
+    "limits": "Viwango",
+    "passcode": "Badilisha nambari ya siri",
+    "passcodeHint": "Nambari ya siri ya Welipa, si PIN ya pesa za simu",
+    "devices": "Vifaa na bayometriki",
+    "devicesHint": "Simu zilizoingia Welipa, kufungua kwa kidole au uso",
+    "privacy": "Faragha",
+    "privacyHint": "Kile Welipa inachohifadhi na isichohifadhi kamwe"
   },
   "security": {
     "title": "Usalama",
@@ -1108,7 +1159,27 @@
     "CARD_FEE": "Ada ya kuchakata kadi"
   },
   "pay": {
-    "reference": "Kumb {{ref}}"
+    "reference": "Kumb {{ref}}",
+    "title": "Lipa mfanyabiashara",
+    "intro": "Weka namba ya till au ya mfanyabiashara iliyoonyeshwa dukani. Wafanyabiashara wanaoshiriki pekee ndio wanaweza kulipwa.",
+    "tillLabel": "Namba ya till au ya mfanyabiashara",
+    "tillHelper": "Tarakimu 5 hadi 10",
+    "find": "Tafuta mfanyabiashara",
+    "scanInstead": "Skani msimbo wa QR badala yake",
+    "till": "Namba ya till",
+    "location": "Mahali",
+    "category": "Aina ya biashara",
+    "lost": "Tumempoteza mfanyabiashara huyu. Mtafute tena.",
+    "fixedAmount": "Kiasi kimewekwa na mfanyabiashara",
+    "showOptions": "Ona njia za kulipa",
+    "howToPay": "Lipa kwa",
+    "onlyEligible": "Njia anazokubali mfanyabiashara huyu kwa kiasi hiki pekee ndizo zinaonyeshwa.",
+    "noOptionsTitle": "Hakuna njia ya kumlipa mfanyabiashara huyu",
+    "noOptionsBody": "Hakuna akaunti, pochi au kadi yako inayoweza kumlipa {{merchant}} kiasi hiki. Jaribu kiasi kidogo au unganisha akaunti nyingine.",
+    "walletAvailable": "{{amount}} inapatikana",
+    "noFee": "Hakuna ada",
+    "fee": "Ada {{fee}}",
+    "feeAtReview": "Ada itaonyeshwa kwenye Hakiki"
   },
   "receive": {
     "title": "Pokea pesa",
@@ -1143,5 +1214,80 @@
     "removeTitle": "Ondoa mpokeaji huyu?",
     "removeBody": "{{name}} hatapendekezwa tena. Malipo ya awali hayaathiriki.",
     "removeConfirm": "Ondoa"
+  },
+  "scan": {
+    "title": "Skani na Lipa",
+    "hint": "Elekeza kamera kwenye msimbo wa QR wa duka au wa Welipa wa mtu.",
+    "webHint": "Hakikisho hili haliwezi kutumia kamera. Bandika maandishi ya msimbo hapa chini.",
+    "cameraWhy": "Welipa inatumia kamera kusoma misimbo ya QR ya malipo tu. Hakuna kinachorekodiwa au kuhifadhiwa.",
+    "allowCamera": "Ruhusu kamera",
+    "cameraBlocked": "Ruhusa ya kamera imezimwa. Iwashe kwa Welipa kwenye mipangilio ya simu, au tumia namba ya till.",
+    "verifying": "Tunathibitisha msimbo huu na Welipa…",
+    "notPaid": "Hakuna kilicholipwa",
+    "error": {
+      "UNSUPPORTED": "Huu si msimbo wa malipo Welipa inaoweza kusoma. Jaribu namba ya till.",
+      "DAMAGED": "Msimbo huu unaonekana kuharibika au haujakamilika. Skani tena, au tumia namba ya till.",
+      "CURRENCY": "Msimbo huu ni wa sarafu ambayo akaunti yako ya Welipa haiwezi kulipa."
+    },
+    "again": "Skani msimbo mwingine",
+    "verified": "Mfanyabiashara aliyethibitishwa",
+    "unverified": "Hajathibitishwa: hakikisha na duka kabla ya kulipa",
+    "verifiedPerson": "Mteja wa Welipa",
+    "amount": "Kiasi",
+    "youEnter": "Utakiweka hatua inayofuata",
+    "reference": "Kumbukumbu",
+    "codeType": "Msimbo",
+    "format": {
+      "WELIPA": "Welipa",
+      "KE_QR": "KE-QR",
+      "EMVCO": "EMV QR"
+    },
+    "dynamic": "Kiasi kimewekwa na mfanyabiashara",
+    "static": "Msimbo wa duka unaotumika tena",
+    "validUntil": "Halali hadi",
+    "phone": "Simu",
+    "pasteInstead": "Bandika msimbo badala yake",
+    "pasteLabel": "Maandishi ya msimbo",
+    "check": "Kagua msimbo",
+    "useTill": "Weka namba ya till",
+    "demoTitle": "Misimbo ya majaribio (matoleo ya maendeleo tu)",
+    "safety": "Kuskani hakulipi chochote. Utaona unayemlipa na gharama kamili kabla ya kuthibitisha."
+  },
+  "privacy": {
+    "title": "Faragha",
+    "intro": "Muhtasari mfupi wa jinsi Welipa inavyoshughulikia taarifa zako.",
+    "neverTitle": "Welipa haiombi wala kuhifadhi kamwe",
+    "neverPin": "PIN yako ya pesa za simu. Unaidhinisha malipo kwenye ombi la mtoa huduma wako.",
+    "neverBank": "Nenosiri la benki mtandaoni. Benki zinaunganishwa kupitia njia zao zilizoidhinishwa tu.",
+    "neverCard": "Namba kamili ya kadi au CVV. Kadi zinahifadhiwa na mchakataji wa kadi aliyethibitishwa.",
+    "keepTitle": "Kile Welipa inachohifadhi",
+    "keepProfile": "Jina lako, namba ya simu na uthibitisho wa utambulisho, kama sheria inavyotaka.",
+    "keepAccounts": "Akaunti ulizounganisha na ruhusa ulizotoa.",
+    "keepPayments": "Rekodi za malipo unayofanya kwa Welipa.",
+    "keepDevice": "Simu unazotumia kuingia, kulinda akaunti yako.",
+    "control": "Unaweza kuondoa ruhusa au kutenganisha akaunti wakati wowote.",
+    "permissions": "Kagua ruhusa",
+    "help": "Maswali kuhusu data yako"
+  },
+  "providerDetail": {
+    "title": "Mtoa huduma",
+    "notFound": "Hatukumpata mtoa huduma huyu.",
+    "connect": "Unganisha akaunti",
+    "officialName": "Jina rasmi",
+    "type": "Aina",
+    "yourAccounts": "Akaunti zako",
+    "notConnected": "Haijaunganishwa",
+    "verified": "Imekaguliwa kwa",
+    "notConfirmed": "Bado haijathibitishwa",
+    "verification": {
+      "REGULATOR_VERIFIED": "Orodha ya mdhibiti ya walio na leseni",
+      "PROVIDER_SITE_VERIFIED": "Tovuti ya mtoa huduma"
+    },
+    "canDo": "Welipa inachoweza kufanya nacho",
+    "noCaps": "Bado hakuna. Welipa haijaunganishwa na mtoa huduma huyu, kwa hiyo huwezi kuunganisha au kulipa nacho hapa.",
+    "bankSafety": "Benki zinaunganishwa kupitia njia zao zilizoidhinishwa tu. Usiandike nenosiri la benki mtandaoni ndani ya Welipa.",
+    "mmSafety": "Unaidhinisha kila malipo kwenye ombi la mtoa huduma wako. Welipa haiombi PIN yako kamwe.",
+    "website": "Tembelea tovuti yao",
+    "about": "Kuhusu {{name}}"
   }
 }

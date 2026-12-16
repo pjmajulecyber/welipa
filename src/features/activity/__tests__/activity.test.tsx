@@ -45,11 +45,23 @@ describe('ActivityScreen', () => {
   it('lists transfers by day and filters to the ones still being checked', async () => {
     const { api } = await makeTestClient();
     await renderWithProviders(<ActivityScreen />, api);
-    expect(await screen.findByText(/^\d+ transfers$/)).toBeOnTheScreen();
+    expect(await screen.findByText(/^\d+ payments$/)).toBeOnTheScreen();
     // The newest seeded transfer is 25 minutes old, so it is under Today or (just after midnight) Yesterday.
     expect(screen.getAllByText(/^(Today|Yesterday)$/).length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByRole('button', { name: 'Checking' }));
-    expect(await screen.findByText('1 transfer')).toBeOnTheScreen();
+    expect(await screen.findByText('1 payment')).toBeOnTheScreen();
+  });
+
+  it('filters by type on the server: merchant payments, money received, card', async () => {
+    const { api } = await makeTestClient({ market: 'KE' });
+    await renderWithProviders(<ActivityScreen />, api);
+    await screen.findByText(/^\d+ payments$/);
+    await fireEvent.press(screen.getByRole('button', { name: 'Merchant' }));
+    expect(await screen.findByText('Paid Savanna Coffee House')).toBeOnTheScreen();
+    expect(screen.queryByText(/^From /)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Received' }));
+    expect(await screen.findByText(/^From /)).toBeOnTheScreen();
+    expect(screen.queryByText(/^Paid /)).toBeNull();
   });
 });
 

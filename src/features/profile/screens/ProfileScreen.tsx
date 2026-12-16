@@ -11,7 +11,11 @@ import { maskPhone } from '@/lib/mask';
 import { usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 
+import { useAccounts, useProviders } from '../../accounts/hooks';
+import { providerName } from '../../accounts/names';
 import { useSession } from '../../auth/session';
+import { useCards } from '../../cards/hooks';
+import { useWallet } from '../../wallet/hooks';
 import { useMe, useNotifications } from '../hooks';
 
 export function ProfileScreen() {
@@ -26,6 +30,12 @@ export function ProfileScreen() {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const unread = (notifications.data ?? []).filter((n) => !n.read).length;
+  const accounts = useAccounts();
+  const providers = useProviders();
+  const cards = useCards();
+  const wallet = useWallet();
+  // Providers the customer actually has accounts with. Being listed in the directory is not "connected".
+  const connectedProviders = Array.from(new Set((accounts.data ?? []).map((a) => a.providerId))).map((id) => providerName(providers.byId.get(id), id));
 
   const logout = async () => {
     setLeaving(true);
@@ -70,6 +80,29 @@ export function ProfileScreen() {
       </View>
 
       <View>
+        <SectionHeader title={t('profile.money')} />
+        <Card padded={false}>
+          {row(
+            {
+              title: t('profile.linkedAccounts'),
+              subtitle: accounts.data ? t('profile.linkedCount', { count: accounts.data.length }) : undefined,
+              onPress: () => router.push('/accounts'),
+            },
+            true,
+          )}
+          {row({
+            title: t('profile.connectedProviders'),
+            subtitle: connectedProviders.length > 0 ? connectedProviders.join(', ') : t('profile.noProviders'),
+            onPress: () => router.push('/accounts/connect'),
+          })}
+          {wallet.data ? row({ title: t('wallet.title'), subtitle: `${t(`wallet.tier.${wallet.data.tier}`)} · ${t(`wallet.status.${wallet.data.status}`)}`, onPress: () => router.push('/wallet') }) : null}
+          {row({ title: t('cards.title'), subtitle: cards.data ? t('profile.cardCount', { count: cards.data.length }) : undefined, onPress: () => router.push('/cards') })}
+          {row({ title: t('recipients.title'), onPress: () => router.push('/transfer/recipients') })}
+          {wallet.data ? row({ title: t('profile.limits'), subtitle: t('wallet.limitsSub'), onPress: () => router.push('/profile/limits') }) : null}
+        </Card>
+      </View>
+
+      <View>
         <SectionHeader title={t('profile.notifications')} />
         <Card padded={false}>
           {row(
@@ -89,7 +122,10 @@ export function ProfileScreen() {
         <SectionHeader title={t('profile.security')} />
         <Card padded={false}>
           {row({ title: t('profile.security'), subtitle: t('security.autoLock'), onPress: () => router.push('/profile/security') }, true)}
+          {row({ title: t('profile.passcode'), subtitle: t('profile.passcodeHint'), onPress: () => router.push('/profile/passcode') })}
+          {row({ title: t('profile.devices'), subtitle: t('profile.devicesHint'), onPress: () => router.push('/profile/security') })}
           {row({ title: t('profile.permissions'), subtitle: t('profile.permissionsHint'), onPress: () => router.push('/profile/permissions') })}
+          {row({ title: t('profile.privacy'), subtitle: t('profile.privacyHint'), onPress: () => router.push('/profile/privacy') })}
         </Card>
       </View>
 

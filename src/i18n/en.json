@@ -684,11 +684,11 @@
     "title": "Activity",
     "search": "Search by name, reference or amount",
     "filter": {
-      "all": "All",
-      "inProgress": "In progress",
+      "all": "Any status",
+      "inProgress": "Pending or processing",
       "checking": "Checking",
-      "completed": "Completed",
-      "notCompleted": "Not completed"
+      "completed": "Successful",
+      "notCompleted": "Failed or expired"
     },
     "emptyTitle": "No transfers yet",
     "emptyBody": "Transfers you send through Welipa will appear here.",
@@ -696,8 +696,8 @@
     "clearFilters": "Clear search and filters",
     "loadError": "We couldn't load your activity. No money has moved.",
     "loadMore": "Show more",
-    "count_one": "{{count}} transfer",
-    "count_other": "{{count}} transfers",
+    "count_one": "{{count}} payment",
+    "count_other": "{{count}} payments",
     "receipt": "Share receipt",
     "receiptOnlyCompleted": "A receipt is available once the transfer is completed.",
     "report": "Report a problem",
@@ -709,6 +709,42 @@
       "WALLET_WITHDRAWAL": "Wallet withdrawal",
       "RECEIVED": "Money received",
       "REFUND": "Refund"
+    },
+    "row": {
+      "received": "From {{name}}",
+      "refund": "Refund from {{name}}",
+      "paid": "Paid {{name}}",
+      "topUp": "Added to Welipa Wallet",
+      "withdraw": "Withdrew to {{name}}"
+    },
+    "categoryLabel": "Type",
+    "periodLabel": "Date",
+    "statusLabel": "Status",
+    "category": {
+      "all": "All",
+      "sent": "Sent",
+      "received": "Received",
+      "merchant": "Merchant",
+      "mobileMoney": "Mobile money",
+      "bank": "Bank",
+      "card": "Card",
+      "walletFunding": "Wallet top-ups",
+      "withdrawals": "Withdrawals",
+      "refunds": "Refunds"
+    },
+    "period": {
+      "any": "Any time",
+      "week": "Last 7 days",
+      "month": "This month",
+      "quarter": "Last 3 months"
+    },
+    "export": {
+      "button": "Export",
+      "title": "Welipa activity statement",
+      "generated": "Created {{date}}",
+      "truncated": "This statement shows the most recent 500 payments. Choose a shorter period to see the rest.",
+      "footer": "Only payments marked Successful moved money. Your providers' own statements are the official record of your accounts.",
+      "error": "We couldn't create the statement. Please try again."
     }
   },
   "receipt": {
@@ -811,7 +847,22 @@
     "emailInvalid": "Enter a valid email address or leave it empty.",
     "saved": "Details saved.",
     "nameLocked": "Your name matches your verified ID, so it can't be changed here.",
-    "emailLine": "Email: {{email}}"
+    "emailLine": "Email: {{email}}",
+    "money": "Accounts and money",
+    "linkedAccounts": "Linked accounts",
+    "linkedCount_one": "{{count}} account",
+    "linkedCount_other": "{{count}} accounts",
+    "connectedProviders": "Connected providers",
+    "noProviders": "None yet. Find yours in the directory.",
+    "cardCount_one": "{{count}} card",
+    "cardCount_other": "{{count}} cards",
+    "limits": "Limits",
+    "passcode": "Change passcode",
+    "passcodeHint": "Your Welipa passcode, not a mobile money PIN",
+    "devices": "Devices and biometrics",
+    "devicesHint": "Phones signed in to Welipa, fingerprint or face unlock",
+    "privacy": "Privacy",
+    "privacyHint": "What Welipa keeps and never keeps"
   },
   "security": {
     "title": "Security",
@@ -1108,7 +1159,27 @@
     "CARD_FEE": "Card processing fee"
   },
   "pay": {
-    "reference": "Ref {{ref}}"
+    "reference": "Ref {{ref}}",
+    "title": "Pay merchant",
+    "intro": "Enter the till or merchant number shown at the shop. Only participating merchants can be paid.",
+    "tillLabel": "Till or merchant number",
+    "tillHelper": "5 to 10 digits",
+    "find": "Find merchant",
+    "scanInstead": "Scan a QR code instead",
+    "till": "Till number",
+    "location": "Location",
+    "category": "Type of business",
+    "lost": "We lost track of this merchant. Find them again.",
+    "fixedAmount": "Amount set by the merchant",
+    "showOptions": "See ways to pay",
+    "howToPay": "Pay with",
+    "onlyEligible": "Only the ways this merchant accepts for this amount are shown.",
+    "noOptionsTitle": "No way to pay this merchant",
+    "noOptionsBody": "None of your accounts, wallet or cards can pay {{merchant}} for this amount. Try a smaller amount or connect another account.",
+    "walletAvailable": "{{amount}} available",
+    "noFee": "No fee",
+    "fee": "Fee {{fee}}",
+    "feeAtReview": "Fee shown at Review"
   },
   "receive": {
     "title": "Receive money",
@@ -1143,5 +1214,80 @@
     "removeTitle": "Remove this recipient?",
     "removeBody": "{{name}} won't be suggested any more. Past payments aren't affected.",
     "removeConfirm": "Remove"
+  },
+  "scan": {
+    "title": "Scan and Pay",
+    "hint": "Point your camera at a shop's QR code or someone's Welipa code.",
+    "webHint": "This preview can't use the camera. Paste the code's text below.",
+    "cameraWhy": "Welipa uses the camera only to read payment QR codes. Nothing is recorded or saved.",
+    "allowCamera": "Allow camera",
+    "cameraBlocked": "Camera access is off. Turn it on for Welipa in your phone's settings, or enter the till number instead.",
+    "verifying": "Checking this code with Welipa…",
+    "notPaid": "Nothing was paid",
+    "error": {
+      "UNSUPPORTED": "This isn't a payment code Welipa can read. Try the till number instead.",
+      "DAMAGED": "This code looks damaged or incomplete. Scan it again, or use the till number.",
+      "CURRENCY": "This code is for a currency your Welipa account can't pay in."
+    },
+    "again": "Scan another code",
+    "verified": "Verified merchant",
+    "unverified": "Not verified: check with the shop before paying",
+    "verifiedPerson": "Welipa customer",
+    "amount": "Amount",
+    "youEnter": "You enter it next",
+    "reference": "Reference",
+    "codeType": "Code",
+    "format": {
+      "WELIPA": "Welipa",
+      "KE_QR": "KE-QR",
+      "EMVCO": "EMV QR"
+    },
+    "dynamic": "Amount set by the merchant",
+    "static": "Reusable shop code",
+    "validUntil": "Valid until",
+    "phone": "Phone",
+    "pasteInstead": "Paste a code instead",
+    "pasteLabel": "Code text",
+    "check": "Check code",
+    "useTill": "Enter a till number",
+    "demoTitle": "Demo codes (development builds only)",
+    "safety": "Scanning never pays anything. You'll see who you're paying and the full cost before you confirm."
+  },
+  "privacy": {
+    "title": "Privacy",
+    "intro": "A short summary of how Welipa handles your information.",
+    "neverTitle": "Welipa never asks for or stores",
+    "neverPin": "Your mobile money PIN. You approve payments in your provider's own prompt.",
+    "neverBank": "Your online banking password. Banks are linked only through their authorised connections.",
+    "neverCard": "Your full card number or CVV. Cards are stored by a certified card processor.",
+    "keepTitle": "What Welipa keeps",
+    "keepProfile": "Your name, phone number and identity check, as the law requires.",
+    "keepAccounts": "Which accounts you linked and the permissions you gave.",
+    "keepPayments": "Records of payments you make with Welipa.",
+    "keepDevice": "The phones you sign in on, to keep your account safe.",
+    "control": "You can withdraw a permission or unlink an account at any time.",
+    "permissions": "Review permissions",
+    "help": "Questions about your data"
+  },
+  "providerDetail": {
+    "title": "Provider",
+    "notFound": "We couldn't find this provider.",
+    "connect": "Connect an account",
+    "officialName": "Official name",
+    "type": "Type",
+    "yourAccounts": "Your accounts",
+    "notConnected": "Not connected",
+    "verified": "Checked against",
+    "notConfirmed": "Not yet confirmed",
+    "verification": {
+      "REGULATOR_VERIFIED": "Regulator's licensed list",
+      "PROVIDER_SITE_VERIFIED": "Provider's own website"
+    },
+    "canDo": "What Welipa can do with it",
+    "noCaps": "Nothing yet. Welipa isn't connected to this provider, so you can't link or pay with it here.",
+    "bankSafety": "Banks are linked only through their authorised connection. Never type your online banking password into Welipa.",
+    "mmSafety": "You approve every payment in your provider's own prompt. Welipa never asks for your PIN.",
+    "website": "Visit their website",
+    "about": "About {{name}}"
   }
 }

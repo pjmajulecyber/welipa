@@ -90,7 +90,14 @@ export function ConnectProviderScreen() {
     <Screen
       title={t('connect.title')}
       back
-      footer={<Button label={t('common.continue')} disabled={!connectable(selected)} onPress={() => router.push('/accounts/connect/details')} />}>
+      footer={
+        <View style={{ gap: space[2] }}>
+          {selected ? (
+            <Button variant="ghost" compact label={t('providerDetail.about', { name: noBreak(selected.displayName) })} onPress={() => router.push(`/providers/${selected.id}`)} />
+          ) : null}
+          <Button label={t('common.continue')} disabled={!connectable(selected)} onPress={() => router.push('/accounts/connect/details')} />
+        </View>
+      }>
       <AppText variant="meta" color="muted">
         {t('connect.step', { n: 1 })}
       </AppText>

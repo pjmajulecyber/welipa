@@ -65,7 +65,15 @@
           "photosPermission": "Welipa uses your photos only if you choose an ID photo from your library."
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Welipa uses the camera only to scan payment QR codes. Nothing is recorded.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

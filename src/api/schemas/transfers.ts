@@ -193,6 +193,10 @@ export const TransferFilterSchema = z
     /** Comma-separated PaymentKind values. */
     kind: z.string(),
     direction: z.enum(['IN', 'OUT']),
+    /** Paid with: ACCOUNT, WALLET or CARD. */
+    sourceKind: SourceKindSchema,
+    /** Involves a mobile money or bank provider on either side. */
+    rail: z.enum(['MOBILE_MONEY', 'BANK']),
     cursor: z.string(),
     limit: z.number().int(),
   })

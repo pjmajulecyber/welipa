@@ -569,6 +569,11 @@ route('GET', '/transfers', ({ db, req, now }) => {
     items = items.filter((t) => kinds.has(t.kind));
   }
   if (q.direction) items = items.filter((t) => t.direction === q.direction);
+  if (q.sourceKind) items = items.filter((t) => t.direction === 'OUT' && t.sourceKind === q.sourceKind);
+  if (q.rail) {
+    const kindOfProvider = (id: string | undefined) => PROVIDERS.find((p) => p.id === id)?.kind;
+    items = items.filter((t) => kindOfProvider(t.direction === 'IN' ? t.sender?.providerId : t.sourceProviderId) === q.rail || kindOfProvider(t.destination.providerId) === q.rail);
+  }
   if (q.from) items = items.filter((t) => t.createdAt >= String(q.from));
   if (q.to) items = items.filter((t) => t.createdAt <= String(q.to));
   if (q.q) {

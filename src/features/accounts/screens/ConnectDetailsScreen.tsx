@@ -4,15 +4,20 @@ import { useTranslation } from 'react-i18next';
 
 import type { ConnectionField } from '@/api/schemas';
 import { AppText, Banner, Button, ErrorState, LoadingRows, Screen, TextField } from '@/components';
-import { COUNTRIES, normalizePhone } from '@/lib/phone';
+import { COUNTRIES, DEFAULT_COUNTRY, normalizePhone, type CountryCode as PhoneCountry } from '@/lib/phone';
 
 import { useConnectDraft } from '../connectDraft';
 import { useConnectionMethods, useProviders } from '../hooks';
 import { providerName } from '../names';
 
-function validate(field: ConnectionField, value: string): string | null {
+/** Phone rules follow the provider's country (Kenya-first, Tanzania and others stay supported). */
+function phoneCountry(country: string | undefined): PhoneCountry {
+  return country && country in COUNTRIES ? (country as PhoneCountry) : DEFAULT_COUNTRY;
+}
+
+function validate(field: ConnectionField, value: string, country: PhoneCountry): string | null {
   const v = value.replace(/\s/g, '');
-  if (field.kind === 'PHONE') return normalizePhone(v, 'TZ') ? null : 'phone';
+  if (field.kind === 'PHONE') return normalizePhone(v, country) ? null : 'phone';
   if (field.kind === 'ACCOUNT_NUMBER') {
     const min = field.minLength ?? 6;
     const max = field.maxLength ?? 20;
@@ -30,6 +35,7 @@ export function ConnectDetailsScreen() {
   const methods = useConnectionMethods(providerId);
   const provider = providerId ? providers.byId.get(providerId) : undefined;
   const name = providerName(provider, providerId ?? '');
+  const country = phoneCountry(provider?.country);
   const method = methods.data?.[0];
   const [values, setValues] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState(false);
@@ -42,7 +48,7 @@ export function ConnectDetailsScreen() {
     );
   }
 
-  const errors = method ? method.fields.map((f) => ({ f, e: validate(f, values[f.key] ?? '') })) : [];
+  const errors = method ? method.fields.map((f) => ({ f, e: validate(f, values[f.key] ?? '', country) })) : [];
   const valid = !!method && errors.every((x) => !x.e);
 
   const errorText = (f: ConnectionField, e: string | null) => {
@@ -58,7 +64,7 @@ export function ConnectDetailsScreen() {
     const fields: Record<string, string> = {};
     for (const f of method.fields) {
       const raw = (values[f.key] ?? '').replace(/\s/g, '');
-      fields[f.key] = f.kind === 'PHONE' ? (normalizePhone(raw, 'TZ') ?? raw) : raw;
+      fields[f.key] = f.kind === 'PHONE' ? (normalizePhone(raw, country) ?? raw) : raw;
     }
     setDetails(method.id, fields, method.permissions);
     router.push('/accounts/connect/consent');
@@ -87,8 +93,8 @@ export function ConnectDetailsScreen() {
               onBlur={() => setTouched(true)}
               keyboardType={isPhone ? 'phone-pad' : 'number-pad'}
               autoComplete={isPhone ? 'tel' : 'off'}
-              placeholder={isPhone ? COUNTRIES.TZ.example : undefined}
-              helper={isPhone ? t('phone.example', { example: COUNTRIES.TZ.example }) : undefined}
+              placeholder={isPhone ? COUNTRIES[country].example : undefined}
+              helper={isPhone ? t('phone.example', { example: COUNTRIES[country].example }) : undefined}
               error={errorText(f, e)}
               maxLength={isPhone ? 16 : (f.maxLength ?? 20) + 4}
             />

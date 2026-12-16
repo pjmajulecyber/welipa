@@ -30,7 +30,7 @@ export function quoteSecondsLeft(quote: Pick<Quote, 'expiresAt'>, now: number): 
 export type DraftFlow = 'send' | 'merchant' | 'topUp' | 'withdraw';
 
 /** Where each flow returns to once the payment exists. */
-export const FLOW_HOME: Record<DraftFlow, string> = { send: '/transfer', merchant: '/pay', topUp: '/wallet', withdraw: '/wallet' };
+export const FLOW_HOME: Record<DraftFlow, string> = { send: '/transfer', merchant: '/payments', topUp: '/wallet', withdraw: '/wallet' };
 
 type TransferDraft = {
   flow: DraftFlow;
