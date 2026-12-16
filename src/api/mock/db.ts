@@ -6,6 +6,7 @@ import type {
   AppNotification,
   Device,
   Dispute,
+  ProviderRequest,
   KycStatus,
   Me,
   NotificationSettings,
@@ -50,6 +51,8 @@ export type MockDb = {
   transfers: MockTransfer[];
   idempotency: Record<string, string>;
   disputes: Dispute[];
+  /** Optional so databases saved before this field existed still load. */
+  providerRequests?: ProviderRequest[];
   notifications: AppNotification[];
   notificationSettings: NotificationSettings;
   challenges: Record<string, { phone: string; purpose: 'register' | 'login' | 'recovery'; expiresAt: string }>;

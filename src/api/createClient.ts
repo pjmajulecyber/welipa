@@ -16,6 +16,7 @@ import {
   ConsentSchema,
   DeviceSchema,
   DisputeSchema,
+  ProviderRequestSchema,
   KycStatusSchema,
   MeSchema,
   NotificationSchema,
@@ -130,6 +131,7 @@ export function createApiClient({ transport, tokens, onSessionExpired }: ClientO
     listProviders: () => send(z.array(ProviderSchema), { method: 'GET', path: '/providers' }),
     getProviderCapabilities: (id) => send(ProviderCapabilitiesSchema, { method: 'GET', path: `/providers/${enc(id)}/capabilities` }),
     getConnectionMethods: (id) => send(z.array(ConnectionMethodSchema), { method: 'GET', path: `/providers/${enc(id)}/connection-methods` }),
+    requestProvider: (body) => send(ProviderRequestSchema, { method: 'POST', path: '/provider-requests', body }),
 
     connectAccount: (body) => send(ConnectAccountResultSchema, { method: 'POST', path: '/accounts/connect', body }),
     startAccountVerification: (id) => send(AccountVerificationSchema, { method: 'POST', path: `/accounts/${enc(id)}/verification` }),

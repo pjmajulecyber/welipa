@@ -11,9 +11,11 @@ export type TextFieldProps = TextInputProps & {
   error?: string | null;
   /** Rendered before the input, e.g. a dial code. */
   prefix?: ReactNode;
+  /** Rendered after the input, e.g. a clear button. */
+  suffix?: ReactNode;
 };
 
-export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldProps>(function TextField({ label, helper, error, prefix, style, onFocus, onBlur, ...rest }, ref) {
+export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldProps>(function TextField({ label, helper, error, prefix, suffix, style, onFocus, onBlur, ...rest }, ref) {
   const { colors, radius, space, fonts, type, touch } = useTheme();
   const [focused, setFocused] = useState(false);
   const borderColor = error ? colors.danger : focused ? colors.primary : colors.line;
@@ -52,6 +54,7 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldPro
           style={[{ flex: 1, color: colors.ink, fontFamily: fonts.regular, ...type.body, paddingVertical: space[2] }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object), style]}
           {...rest}
         />
+        {suffix}
       </View>
       {error ? (
         <AppText variant="meta" color="danger" accessibilityLiveRegion="polite">

@@ -802,5 +802,72 @@
     "contact": "Wasiliana na msaada",
     "contactBody": "Piga +255 800 000 000 (bure) au tuma barua pepe support@welipa.example. Uwe na kumbukumbu yako ya Welipa.",
     "contactNote": "Mawasiliano ya msaada ni ya muda hadi uzinduzi."
+  },
+  "directory": {
+    "searchLabel": "Tafuta watoa huduma",
+    "searchPlaceholder": "Benki, pesa ya simu au nchi",
+    "clearSearch": "Futa utafutaji",
+    "countryLabel": "Nchi",
+    "categoryLabel": "Aina",
+    "country": {
+      "TZ": "Tanzania",
+      "KE": "Kenya",
+      "UG": "Uganda",
+      "RW": "Rwanda"
+    },
+    "category": {
+      "ALL": "Zote",
+      "MOBILE_MONEY": "Pesa ya simu",
+      "BANK": "Benki",
+      "MICROFINANCE": "Benki za fedha ndogo"
+    },
+    "categoryOne": {
+      "MOBILE_MONEY": "Pesa ya simu",
+      "BANK": "Benki",
+      "MICROFINANCE": "Benki ya fedha ndogo"
+    },
+    "chipCount": "{{label}} ({{count}})",
+    "popularIn": "Maarufu {{country}}",
+    "allIn": "Watoa huduma wote {{country}}",
+    "viewAll_one": "Ona mtoa huduma {{count}}",
+    "viewAll_other": "Ona watoa huduma wote {{count}}",
+    "showLess": "Onyesha wachache",
+    "results_one": "Tokeo {{count}} la “{{query}}” katika nchi zote",
+    "results_other": "Matokeo {{count}} ya “{{query}}” katika nchi zote",
+    "noResults": "Hakuna mtoa huduma anayelingana na “{{query}}”",
+    "noResultsBody": "Hakiki tahajia, jaribu jina fupi, au tuombe tumwongeze.",
+    "emptyCategory": "Bado hakuna {{category}} {{country}} kwenye orodha",
+    "emptyCategoryBody": "Tunaongeza taasisi zaidi. Unaweza kutuomba tuongeze yako.",
+    "rowMeta": "{{category}} · {{country}}",
+    "status": {
+      "AVAILABLE_IN_DEMO": "Inapatikana kwa majaribio",
+      "CONNECTION_SUPPORTED": "Inaweza kuunganishwa",
+      "CONNECTED": "Imeunganishwa",
+      "TEMPORARILY_UNAVAILABLE": "Haijibu",
+      "COMING_SOON": "Inakuja hivi karibuni",
+      "VERIFIED": "Imethibitishwa",
+      "TRANSACTION_ENABLED": "Inaweza kutuma",
+      "IN_DIRECTORY": "Ipo kwenye orodha"
+    },
+    "comingSoonReason": "Imeorodheshwa ili uweze kuipata. Bado huwezi kuiunganisha kwenye Welipa.",
+    "disclaimer": "Kuorodheshwa hapa haimaanishi mtoa huduma ameunganishwa na Welipa. Wale walio na alama “{{status}}” pekee ndio wanaweza kuunganishwa leo; wale wa “Inakuja hivi karibuni” wameorodheshwa ili uweze kuwapata.",
+    "cantFind": "Huoni benki au pesa yako ya simu?",
+    "cantFindBody": "Tuambie ni ipi, nasi tutaangalia kuiongeza.",
+    "requestButton": "Omba mtoa huduma",
+    "request": {
+      "title": "Omba mtoa huduma",
+      "body": "Tuambie benki au huduma ya pesa ya simu unayotumia. Hili ni ombi tu: haliunganishi chochote.",
+      "name": "Jina la mtoa huduma",
+      "namePlaceholder": "mf. Equity Bank",
+      "nameInvalid": "Andika jina la mtoa huduma (herufi 2 hadi 80).",
+      "country": "Nchi",
+      "category": "Aina ya mtoa huduma",
+      "submit": "Tuma ombi",
+      "sending": "Inatuma…",
+      "failed": "Hatukuweza kutuma ombi lako. Hakiki mtandao wako kisha ujaribu tena.",
+      "doneTitle": "Ombi limepokelewa",
+      "doneBody": "Asante. Tumeandika {{name}} ({{country}}). Hii haimaanishi kuwa inapatikana kwenye Welipa bado: tutakujulisha tukiiongeza.",
+      "done": "Rudi kwa watoa huduma"
+    }
   }
 }

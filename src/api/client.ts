@@ -23,6 +23,8 @@ import type {
   Permission,
   Provider,
   ProviderCapabilities,
+  ProviderRequest,
+  ProviderRequestInput,
   Quote,
   QuoteRequest,
   RecoveryRequest,
@@ -67,6 +69,8 @@ export interface ApiClient {
   listProviders(): Promise<Provider[]>;
   getProviderCapabilities(providerId: string): Promise<ProviderCapabilities>;
   getConnectionMethods(providerId: string): Promise<ConnectionMethod[]>;
+  /** Needs backend contract: record a customer's request to add a provider. Does not integrate anything. */
+  requestProvider(req: ProviderRequestInput): Promise<ProviderRequest>;
 
   // Accounts
   connectAccount(req: ConnectAccountRequest): Promise<ConnectAccountResult>;

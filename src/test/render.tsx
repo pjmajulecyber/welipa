@@ -8,7 +8,7 @@ import '@/i18n';
 import { ThemeProvider } from '@/theme';
 
 export async function renderWithProviders(ui: ReactElement, api: ApiClient) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } } });
   return await render(
     <QueryClientProvider client={qc}>
       <ApiProvider client={api}>

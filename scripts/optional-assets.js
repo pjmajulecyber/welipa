@@ -6,7 +6,7 @@
  *
  *   assets/branding/welipa-logo.png      Welipa logo for the Home header
  *   assets/providers/<provider-id>.png   provider logo, e.g. assets/providers/mpesa-tz.png
- *   assets/providers/{mobile-money,banks}/<name>.png   official logos listed in PROVIDER_FILES
+ *   assets/providers/<country>/<category>/<name>.png   official logo for provider `<name>-<country>`
  *                                        (provenance: assets/providers/LOGO-MANIFEST.md)
  *
  * Runs automatically on install, start, web and build:web. Run by hand: npm run assets
@@ -17,26 +17,24 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const logo = path.join(root, 'assets/branding/welipa-logo.png');
 const providersDir = path.join(root, 'assets/providers');
-/** Provider id -> logo file under assets/providers. Only files that exist are bundled. */
-const PROVIDER_FILES = {
-  'airtel-tz': 'mobile-money/airtel-money.png',
-  'mpesa-tz': 'mobile-money/m-pesa.png',
-  'halopesa-tz': 'mobile-money/halopesa.png',
-  'mixx-tz': 'mobile-money/mixx-by-yas.png',
-  'nmb-tz': 'banks/nmb-bank.png',
-  'crdb-tz': 'banks/crdb-bank.png',
-  'absa-tz': 'banks/absa-bank.png',
-  'nbc-tz': 'banks/nbc-bank.png',
-  'dtb-tz': 'banks/dtb-bank.png',
-  'selcom-mfb-tz': 'banks/selcom-mfb.png',
-  'kcb-tz': 'banks/kcb-bank.png',
-};
+/**
+ * Provider logos follow the directory layout: assets/providers/<country>/<category>/<name>.png is the
+ * logo for provider id `<name>-<country>` (e.g. ke/banks/kcb.png -> kcb-ke). No mapping table: drop a
+ * file in the right folder and it is picked up.
+ */
+const CATEGORY_DIRS = ['mobile-money', 'banks', 'microfinance'];
 const entries = new Map();
-for (const [id, file] of Object.entries(PROVIDER_FILES)) {
-  if (fs.existsSync(path.join(providersDir, file))) entries.set(id, file);
-}
-// A flat assets/providers/<provider-id>.png overrides the mapped file.
 if (fs.existsSync(providersDir)) {
+  for (const country of fs.readdirSync(providersDir).filter((d) => /^[a-z]{2}$/.test(d)).sort()) {
+    for (const cat of CATEGORY_DIRS) {
+      const dir = path.join(providersDir, country, cat);
+      if (!fs.existsSync(dir)) continue;
+      for (const f of fs.readdirSync(dir).filter((n) => /^[a-z0-9-]+\.png$/.test(n)).sort()) {
+        entries.set(`${f.replace(/\.png$/, '')}-${country}`, `${country}/${cat}/${f}`);
+      }
+    }
+  }
+  // A flat assets/providers/<provider-id>.png overrides the folder file.
   for (const f of fs.readdirSync(providersDir).filter((n) => /^[a-z0-9-]+\.png$/.test(n))) entries.set(f.replace(/\.png$/, ''), f);
 }
 const providers = [...entries.entries()].sort(([a], [b]) => a.localeCompare(b));

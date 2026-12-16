@@ -36,3 +36,19 @@ export const ConsentSchema = z.object({
   expiresAt: IsoDateSchema.nullable(),
 });
 export type Consent = z.infer<typeof ConsentSchema>;
+
+/** A customer asking Welipa to add a bank or mobile money service it doesn't list. Not an integration. */
+export const ProviderRequestInputSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  country: z.enum(['TZ', 'KE', 'UG', 'RW']),
+  category: z.enum(['MOBILE_MONEY', 'BANK', 'MICROFINANCE']),
+});
+export type ProviderRequestInput = z.infer<typeof ProviderRequestInputSchema>;
+
+export const ProviderRequestSchema = ProviderRequestInputSchema.extend({
+  id: IdSchema,
+  /** Received only: a request never means the provider is available. */
+  status: z.literal('RECEIVED'),
+  createdAt: IsoDateSchema,
+});
+export type ProviderRequest = z.infer<typeof ProviderRequestSchema>;

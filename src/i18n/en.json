@@ -802,5 +802,72 @@
     "contact": "Contact support",
     "contactBody": "Call +255 800 000 000 (free) or email support@welipa.example. Have your Welipa reference ready.",
     "contactNote": "Support contact details are placeholders until launch."
+  },
+  "directory": {
+    "searchLabel": "Search providers",
+    "searchPlaceholder": "Bank, mobile money or country",
+    "clearSearch": "Clear search",
+    "countryLabel": "Country",
+    "categoryLabel": "Type",
+    "country": {
+      "TZ": "Tanzania",
+      "KE": "Kenya",
+      "UG": "Uganda",
+      "RW": "Rwanda"
+    },
+    "category": {
+      "ALL": "All",
+      "MOBILE_MONEY": "Mobile money",
+      "BANK": "Banks",
+      "MICROFINANCE": "Microfinance banks"
+    },
+    "categoryOne": {
+      "MOBILE_MONEY": "Mobile money",
+      "BANK": "Bank",
+      "MICROFINANCE": "Microfinance bank"
+    },
+    "chipCount": "{{label}} ({{count}})",
+    "popularIn": "Popular in {{country}}",
+    "allIn": "All providers in {{country}}",
+    "viewAll_one": "View all {{count}} provider",
+    "viewAll_other": "View all {{count}} providers",
+    "showLess": "Show fewer",
+    "results_one": "{{count}} result for “{{query}}” in all countries",
+    "results_other": "{{count}} results for “{{query}}” in all countries",
+    "noResults": "No providers match “{{query}}”",
+    "noResultsBody": "Check the spelling, try a shorter name, or ask us to add it.",
+    "emptyCategory": "No {{category}} in {{country}} listed yet",
+    "emptyCategoryBody": "We're adding more institutions. You can ask us to add yours.",
+    "rowMeta": "{{category}} · {{country}}",
+    "status": {
+      "AVAILABLE_IN_DEMO": "Available in demo",
+      "CONNECTION_SUPPORTED": "Can connect",
+      "CONNECTED": "Connected",
+      "TEMPORARILY_UNAVAILABLE": "Not responding",
+      "COMING_SOON": "Coming soon",
+      "VERIFIED": "Verified",
+      "TRANSACTION_ENABLED": "Can send",
+      "IN_DIRECTORY": "Available in directory"
+    },
+    "comingSoonReason": "Listed so you can find it. You can't connect it in Welipa yet.",
+    "disclaimer": "Being listed here doesn't mean a provider is connected to Welipa. Only those marked “{{status}}” can be connected today; “Coming soon” ones are listed so you can find them.",
+    "cantFind": "Can't find your bank or mobile money?",
+    "cantFindBody": "Tell us which one and we'll look at adding it.",
+    "requestButton": "Request a provider",
+    "request": {
+      "title": "Request a provider",
+      "body": "Tell us which bank or mobile money service you use. This only sends us a request: it doesn't connect anything.",
+      "name": "Provider name",
+      "namePlaceholder": "e.g. Equity Bank",
+      "nameInvalid": "Enter the provider's name (2 to 80 characters).",
+      "country": "Country",
+      "category": "Type of provider",
+      "submit": "Send request",
+      "sending": "Sending…",
+      "failed": "We couldn't send your request. Check your connection and try again.",
+      "doneTitle": "Request received",
+      "doneBody": "Thanks. We've noted {{name}} ({{country}}). This doesn't mean it's available in Welipa yet: we'll let you know if we add it.",
+      "done": "Back to providers"
+    }
   }
 }

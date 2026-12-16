@@ -7,6 +7,7 @@ import {
   ConnectAccountRequestSchema,
   CreateTransferRequestSchema,
   DisputeRequestSchema,
+  ProviderRequestInputSchema,
   KycDocumentUploadSchema,
   KycStartRequestSchema,
   LoginRequestSchema,
@@ -332,6 +333,13 @@ route('GET', '/providers', ({ db }) =>
 route('GET', '/providers/{id}/capabilities', ({ params }) => {
   if (!PROVIDERS.some((p) => p.id === params[0])) throw new HttpError(404, 'NOT_FOUND');
   return ok(providerCapabilities(params[0] as string));
+});
+// Needs backend contract. Saved for the demo only; never changes what can be connected.
+route('POST', '/provider-requests', ({ db, req, now }) => {
+  const body = parse(ProviderRequestInputSchema, req.body);
+  const r = { ...body, id: `pr-${nanoid()}`, status: 'RECEIVED' as const, createdAt: new Date(now).toISOString() };
+  (db.providerRequests ??= []).push(r);
+  return ok(r, 201);
 });
 route('GET', '/providers/{id}/connection-methods', ({ params }) => ok(CONNECTION_METHODS[params[0] as string] ?? []));
 
